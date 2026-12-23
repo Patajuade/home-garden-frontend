@@ -45,6 +45,16 @@ test("refuses an empty name", () => {
   expect(mistakes({ gardenName: "  " })).toEqual(["gardenName: Enter a name"]);
 });
 
+test.each([
+  ["gardenName", 60],
+  ["locationDescription", 200],
+])("limits %s to %d characters", (field, limit) => {
+  expect(mistakes({ [field]: "a".repeat(limit) })).toEqual([]);
+  expect(mistakes({ [field]: "a".repeat(limit + 1) })).toEqual([
+    `${field}: Use ${limit} characters or fewer`,
+  ]);
+});
+
 test.each(["", "0", "-1", "big"])("refuses %j as a total area", (area) => {
   expect(mistakes({ totalSurfaceArea: area })).toEqual([
     "totalSurfaceArea: Enter a number above 0, like 2.5",

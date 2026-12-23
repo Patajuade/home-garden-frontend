@@ -17,7 +17,11 @@ const coordinate = (limit: number) => {
 
 export const gardenSchema = z
   .object({
-    gardenName: z.string().trim().min(1, "Enter a name"),
+    gardenName: z
+      .string()
+      .trim()
+      .min(1, "Enter a name")
+      .max(60, "Use 60 characters or fewer"),
     totalSurfaceArea: z
       .string()
       .transform(parseNumber)
@@ -25,6 +29,7 @@ export const gardenSchema = z
     locationDescription: z
       .string()
       .trim()
+      .max(200, "Use 200 characters or fewer")
       .transform((text) => text || null),
     latitude: coordinate(90),
     longitude: coordinate(180),

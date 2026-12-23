@@ -88,7 +88,11 @@ test.describe("adding a garden", () => {
     await field(page, "Longitude").fill("-0.0015");
     await save(page).click();
 
-    await expect(page).toHaveTitle("My gardens - Home Garden");
+    await expect(page).toHaveTitle("Garden - Home Garden");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Grandma's plot",
+    );
+    await page.getByRole("link", { name: "Back to my gardens" }).click();
     await expect(page.getByRole("listitem")).toHaveCount(2);
     const added = garden(page, "Grandma's plot");
     await expect(added).toContainText("Next to the station");
@@ -137,6 +141,7 @@ test.describe("adding a garden", () => {
     await expect(field(page, "Total area (m²)")).toHaveValue("2,5");
 
     await save(page).click();
+    await page.getByRole("link", { name: "Back to my gardens" }).click();
     await expect(garden(page, "Balcony")).toHaveCount(1);
   });
 
@@ -162,8 +167,8 @@ test.describe("adding a garden", () => {
     await fillIn(page, "Balcony");
     await save(page).click({ clickCount: 3 });
 
-    await expect(page).toHaveTitle("My gardens - Home Garden");
-    await page.reload();
+    await expect(page).toHaveTitle("Garden - Home Garden");
+    await page.goto("/");
     await expect(garden(page, "Balcony")).toHaveCount(1);
   });
 
@@ -178,6 +183,47 @@ test.describe("adding a garden", () => {
     await expect(field(page, "Name")).toHaveValue("");
     await expect(field(page, "Total area (m²)")).toHaveValue("");
     await expect(field(page, "Name")).toHaveAccessibleDescription("");
+  });
+});
+
+test.describe("a garden", () => {
+  test("shows in full what its card cuts", async ({ page }) => {
+    const name = "The garden behind the house of my grandmother in the hills";
+    const description = "Next to the old station.\n".repeat(8).trim();
+    await logIn(page, await existingAccount());
+    await openForm(page);
+    await fillIn(page, name);
+    await field(page, "Description").fill(description);
+    await save(page).click();
+    await page.getByRole("link", { name: "Back to my gardens" }).click();
+
+    const card = garden(page, name);
+    const { height } = (await card.boundingBox())!;
+    expect(height).toBeLessThan(150);
+    await card.getByRole("link").press("Enter");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
+    await expect(
+      page.getByRole("main").getByText("Next to the old station."),
+    ).toHaveText(description, { useInnerText: true });
+  });
+
+  test("opens wherever people click on the card", async ({ page }) => {
+    await logIn(page, await accountWithGarden("Balcony"));
+    await garden(page, "Balcony").click({ position: { x: 5, y: 5 } });
+
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Balcony");
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Balcony");
+  });
+
+  test("says when it can't be found", async ({ page }) => {
+    await logIn(page, await accountWithGarden("Balcony"));
+    await expect(garden(page, "Balcony")).toBeVisible();
+    await page.goto("/gardens/999999");
+
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "We can't find this garden",
+    );
   });
 });
 

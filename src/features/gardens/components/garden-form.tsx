@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useLayoutEffect } from "react";
 import { useForm } from "react-hook-form";
 import { Button, ButtonLink } from "@/components/button";
-import { Field } from "@/components/field";
+import { Field, TextAreaField } from "@/components/field";
 import { Message } from "@/components/message";
 import { useAddGarden } from "@/features/gardens/api/add-garden";
 import { gardenSchema } from "@/features/gardens/rules/garden";
@@ -23,6 +23,10 @@ export function GardenForm() {
   const isBusy = save.isPending || save.isSuccess;
   const buttonLabel = isBusy ? "Saving…" : "Save";
 
+  const optional = (
+    <span className="font-normal text-stone-600">(optional)</span>
+  );
+
   useLayoutEffect(
     () => () => {
       reset();
@@ -32,7 +36,9 @@ export function GardenForm() {
   );
 
   function onSubmit(garden: CreateGarden) {
-    save.mutate(garden, { onSuccess: () => router.push(paths.gardens) });
+    save.mutate(garden, {
+      onSuccess: ({ gardenId }) => router.push(paths.garden(gardenId)),
+    });
   }
 
   return (
@@ -56,12 +62,13 @@ export function GardenForm() {
       />
       <fieldset className="grid gap-4">
         <legend className="mb-3 text-lg font-semibold">
-          Location{" "}
-          <span className="font-normal text-stone-600">(optional)</span>
+          Location {optional}
         </legend>
-        <Field
+        <TextAreaField
           label="Description"
-          hint="For example: behind the house"
+          hint="For example: behind the house. 200 characters at most."
+          rows={3}
+          error={errors.locationDescription?.message}
           {...register("locationDescription")}
         />
         <div className="grid items-start gap-4 sm:grid-cols-2">
