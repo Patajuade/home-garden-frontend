@@ -2,7 +2,8 @@
 
 import { useGardens } from "@/features/gardens/api/get-gardens";
 import { GardensStatus } from "@/features/gardens/components/gardens-status";
-import { formatArea, formatCoordinates } from "@/features/gardens/rules/format";
+import { formatCoordinates } from "@/features/gardens/rules/format";
+import { formatArea } from "@/lib/area";
 
 export function GardenDetails({ gardenId }: { gardenId: string }) {
   const { data: gardens, isError, refetch } = useGardens();
