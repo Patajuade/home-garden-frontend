@@ -155,6 +155,7 @@ Every request first goes through [`src/proxy.ts`](src/proxy.ts). It refuses a ch
 
 - An injected script can't steal the token, but it could still act while the page is open.
 - The API can't cancel a token. A stolen one works until it expires, even after logging out.
+- The API has no refresh token, so a session can't be renewed. After 24 hours, people have to log in again, and a form that isn't saved is lost.
 - `Secure` is off during development, because some versions of Safari refuse such a cookie on `http://localhost`.
 
 #### New passwords
