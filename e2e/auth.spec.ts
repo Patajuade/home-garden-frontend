@@ -5,30 +5,14 @@ import {
   failNext,
   newAccount,
 } from "./fake-api-client";
+import { email, fillIn, logIn, message, password } from "./log-in";
 
-const email = (page: Page) =>
-  page.getByRole("textbox", { name: "Email address" });
-const password = (page: Page) =>
-  page.getByRole("textbox", { name: "Password", exact: true });
 const confirmPassword = (page: Page) =>
   page.getByRole("textbox", { name: "Confirm password" });
-const message = (page: Page, text: string) =>
-  page.getByRole("alert").filter({ hasText: text });
-
-async function fillIn(page: Page, account: Account) {
-  await email(page).fill(account.emailAddress);
-  await password(page).fill(account.password);
-}
 
 async function fillInNew(page: Page, account: Account) {
   await fillIn(page, account);
   await confirmPassword(page).fill(account.password);
-}
-
-async function logIn(page: Page, account: Account) {
-  await page.goto("/login");
-  await fillIn(page, account);
-  await page.getByRole("button", { name: "Log in" }).click();
 }
 
 async function expectMyGardens(page: Page) {
@@ -66,7 +50,7 @@ test.describe("creating an account", () => {
 
   test("keeps what people typed when it fails", async ({ page }) => {
     const account = newAccount();
-    await failNext("/auth/register", account);
+    await failNext("POST /auth/register", account);
     await page.goto("/register");
     await fillInNew(page, account);
     const button = page.getByRole("button", { name: "Create account" });
@@ -86,7 +70,7 @@ test.describe("creating an account", () => {
     page,
   }) => {
     const account = newAccount();
-    await failNext("/auth/login", account);
+    await failNext("POST /auth/login", account);
     await page.goto("/register");
     await fillInNew(page, account);
     await page.getByRole("button", { name: "Create account" }).click();
@@ -145,7 +129,7 @@ test.describe("logging in", () => {
 
   test("keeps what people typed when it fails", async ({ page }) => {
     const account = await existingAccount();
-    await failNext("/auth/login", account);
+    await failNext("POST /auth/login", account);
     await logIn(page, account);
 
     await expect(
@@ -167,6 +151,19 @@ test.describe("logging in", () => {
     await expect(
       message(page, "We couldn't log you in. Please try again."),
     ).toBeVisible();
+  });
+
+  test("opens the gardens even after a click on the header", async ({
+    page,
+  }) => {
+    const account = await existingAccount();
+    await page.goto("/login");
+    await page.getByRole("link", { name: "Home Garden" }).click();
+    await page.waitForLoadState("networkidle");
+    await fillIn(page, account);
+    await page.getByRole("button", { name: "Log in" }).click();
+
+    await expectMyGardens(page);
   });
 
   test("sends the form once when people click several times", async ({
