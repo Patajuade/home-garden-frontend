@@ -1,7 +1,7 @@
 import * as z from "zod";
 import { parseNumber } from "@/lib/parse-number";
+import { typedArea, typedName } from "@/lib/typed-values";
 
-const areaMessage = "Enter a number above 0, like 2.5";
 const locationMessage =
   "Fill in both the latitude and the longitude, or neither";
 
@@ -17,15 +17,8 @@ const coordinate = (limit: number) => {
 
 export const gardenSchema = z
   .object({
-    gardenName: z
-      .string()
-      .trim()
-      .min(1, "Enter a name")
-      .max(60, "Use 60 characters or fewer"),
-    totalSurfaceArea: z
-      .string()
-      .transform(parseNumber)
-      .pipe(z.number(areaMessage).positive(areaMessage)),
+    gardenName: typedName("Enter a name"),
+    totalSurfaceArea: typedArea,
     locationDescription: z
       .string()
       .trim()
