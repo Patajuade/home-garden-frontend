@@ -1,11 +1,8 @@
-import { formatArea, getUsedArea, roundArea } from "@/lib/area";
-import type { Plant } from "@/types/api";
-
-type PlantArea = Pick<Plant, "plantId" | "surfaceAreaRequired">;
+import { formatArea, getUsedArea, type PlantArea, roundArea } from "@/lib/area";
 
 export function getAreaLeft(
   totalArea: number,
-  plants: PlantArea[],
+  plants: (PlantArea & { plantId: number })[],
   editedPlantId?: number,
 ) {
   const others = plants.filter(({ plantId }) => plantId !== editedPlantId);

@@ -1,15 +1,22 @@
 import * as z from "zod";
 import { parseNumber } from "@/lib/parse-number";
 
-const MAX_LENGTH = 60;
 const areaMessage = "Enter a number above 0, like 2.5";
 
-export function typedName(emptyMessage: string) {
+export function typedText(maxLength: number) {
   return z
     .string()
     .trim()
-    .min(1, emptyMessage)
-    .max(MAX_LENGTH, `Use ${MAX_LENGTH} characters or fewer`);
+    .max(maxLength, `Use ${maxLength} characters or fewer`);
+}
+
+export function typedName(emptyMessage: string) {
+  return typedText(60).min(1, emptyMessage);
+}
+
+export function numberBetween(min: number, max: number) {
+  const message = `Enter a number from ${min} to ${max}`;
+  return z.number(message).min(min, message).max(max, message);
 }
 
 export const typedArea = z

@@ -1,10 +1,12 @@
-type WithArea = { surfaceAreaRequired: number };
+import type { Plant } from "@/types/api";
+
+export type PlantArea = Pick<Plant, "surfaceAreaRequired">;
 
 export function roundArea(area: number) {
   return Number(area.toFixed(6));
 }
 
-export function getUsedArea(plants: WithArea[]) {
+export function getUsedArea(plants: PlantArea[]) {
   const sum = plants.reduce(
     (total, { surfaceAreaRequired }) => total + surfaceAreaRequired,
     0,
