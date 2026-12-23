@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { ReactNode } from "react";
 
-type TextLinkProps = { href: string; children: React.ReactNode };
+type TextLinkProps = { href: string; children: ReactNode };
 
 export function TextLink({ href, children }: TextLinkProps) {
   return (

@@ -6,18 +6,18 @@ const styles = {
 type KeyFigureProps = {
   kind: keyof typeof styles;
   value: string;
-  label: string;
+  label?: string;
 };
 
 export function KeyFigure({ kind, value, label }: KeyFigureProps) {
   return (
     <p
-      className={`shrink-0 rounded-xl px-3 py-1.5 text-center ${styles[kind]}`}
+      className={`w-fit shrink-0 rounded-xl px-3 py-1.5 text-center ${styles[kind]}`}
     >
       <span className="block text-2xl leading-tight font-semibold">
         {value}
       </span>
-      <span className="block text-sm">{label}</span>
+      {label && <span className="block text-sm">{label}</span>}
     </p>
   );
 }

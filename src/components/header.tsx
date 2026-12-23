@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { paths } from "@/lib/paths";
+import { ReactNode } from "react";
 
-export function Header({ children }: { children?: React.ReactNode }) {
+export function Header({ children }: { children?: ReactNode }) {
   return (
     <header className="bg-green-900 text-white">
       <div className="mx-auto flex min-h-14 max-w-5xl items-center justify-between px-4">
