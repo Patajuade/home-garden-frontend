@@ -42,7 +42,6 @@ export function GardenForm({
 
   return (
     <form
-      method="post"
       noValidate
       autoComplete="off"
       onSubmit={handleSubmit(onSubmit)}
@@ -96,7 +95,7 @@ export function GardenForm({
         <Button type="submit" busy={isBusy}>
           {buttonLabel}
         </Button>
-        <Button type="button" kind="secondary" onClick={onCancel}>
+        <Button type="button" kind="secondary" busy={isBusy} onClick={onCancel}>
           Cancel
         </Button>
       </div>

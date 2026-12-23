@@ -27,7 +27,12 @@ export function DeleteDialog({
       <p className="mb-4">{warning}</p>
       {deletion.isError && <Message kind="failure">{errorMessage}</Message>}
       <div className="mt-6 flex justify-end gap-3">
-        <Button type="button" kind="secondary" onClick={onClose}>
+        <Button
+          type="button"
+          kind="secondary"
+          busy={deletion.isPending}
+          onClick={onClose}
+        >
           Cancel
         </Button>
         <Button
