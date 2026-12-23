@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/button";
-import { DeleteDialog } from "@/components/delete-dialog";
+import { Dialog } from "@/components/dialog";
 import { QueryStatus } from "@/components/query-status";
 import { useDeleteGarden } from "@/features/gardens/api/delete-garden";
 import { useGarden } from "@/features/gardens/api/get-gardens";
@@ -53,14 +53,16 @@ export function GardenScreen({ gardenId }: { gardenId: number }) {
                     Delete garden
                   </Button>
                   {isDeleteOpen && (
-                    <DeleteDialog
-                      name={garden.data.gardenName}
-                      warning={getDeletionWarning(plants.data.length)}
+                    <Dialog
+                      title={`Delete “${garden.data.gardenName}”?`}
+                      kind="delete"
+                      mutation={deletion}
                       errorMessage="We couldn't delete this garden. Please try again."
-                      deletion={deletion}
-                      onConfirm={deleteGarden}
+                      onSubmit={deleteGarden}
                       onClose={() => setIsDeleteOpen(false)}
-                    />
+                    >
+                      <p>{getDeletionWarning(plants.data.length)}</p>
+                    </Dialog>
                   )}
                 </>
               )}

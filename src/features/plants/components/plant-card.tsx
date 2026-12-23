@@ -6,8 +6,8 @@ import type { Plant } from "@/types/api";
 
 type PlantCardProps = {
   plant: Plant;
-  onEdit: (plant: Plant) => void;
-  onDelete: (plant: Plant) => void;
+  onEdit: (plantId: number) => void;
+  onDelete: (plantId: number) => void;
 };
 
 export function PlantCard({ plant, onEdit, onDelete }: PlantCardProps) {

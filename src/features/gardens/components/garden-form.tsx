@@ -1,8 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { Button } from "@/components/button";
+import { Dialog } from "@/components/dialog";
 import { Field, TextAreaField } from "@/components/field";
-import { Message } from "@/components/message";
 import { useSaveGarden } from "@/features/gardens/api/save-garden";
 import {
   createGardenSchema,
@@ -14,14 +13,14 @@ type GardenFormProps = {
   garden?: Garden;
   plants?: Plant[];
   onSaved: (garden: Garden) => void;
-  onCancel: () => void;
+  onClose: () => void;
 };
 
 export function GardenForm({
   garden,
   plants = [],
   onSaved,
-  onCancel,
+  onClose,
 }: GardenFormProps) {
   const { register, handleSubmit, formState } = useForm({
     resolver: zodResolver(createGardenSchema(plants)),
@@ -29,8 +28,7 @@ export function GardenForm({
   });
   const { errors } = formState;
   const save = useSaveGarden(garden?.gardenId);
-  const isBusy = save.isPending || save.isSuccess;
-  const buttonLabel = isBusy ? "Saving…" : "Save";
+  const title = garden ? "Edit garden" : "Add a garden";
 
   const optional = (
     <span className="font-normal text-stone-600">(optional)</span>
@@ -41,11 +39,13 @@ export function GardenForm({
   }
 
   return (
-    <form
-      noValidate
-      autoComplete="off"
+    <Dialog
+      title={title}
+      kind="save"
+      mutation={save}
+      errorMessage="We couldn't save this garden. Please try again."
       onSubmit={handleSubmit(onSubmit)}
-      className="grid gap-4"
+      onClose={onClose}
     >
       <Field
         label="Name"
@@ -86,19 +86,6 @@ export function GardenForm({
           />
         </div>
       </fieldset>
-      {save.isError && (
-        <Message kind="failure">
-          We couldn&apos;t save this garden. Please try again.
-        </Message>
-      )}
-      <div className="flex gap-3">
-        <Button type="submit" busy={isBusy}>
-          {buttonLabel}
-        </Button>
-        <Button type="button" kind="secondary" busy={isBusy} onClick={onCancel}>
-          Cancel
-        </Button>
-      </div>
-    </form>
+    </Dialog>
   );
 }

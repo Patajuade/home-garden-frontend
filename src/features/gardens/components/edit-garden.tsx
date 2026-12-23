@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Button } from "@/components/button";
-import { Dialog } from "@/components/dialog";
 import { GardenForm } from "@/features/gardens/components/garden-form";
 import type { Garden, Plant } from "@/types/api";
 
@@ -19,14 +18,12 @@ export function EditGarden({ garden, plants }: EditGardenProps) {
         Edit garden
       </Button>
       {isOpen && (
-        <Dialog title="Edit garden" onClose={close}>
-          <GardenForm
-            garden={garden}
-            plants={plants}
-            onSaved={close}
-            onCancel={close}
-          />
-        </Dialog>
+        <GardenForm
+          garden={garden}
+          plants={plants}
+          onSaved={close}
+          onClose={close}
+        />
       )}
     </>
   );

@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { gardensQuery } from "@/features/gardens/api/get-gardens";
 import { paths } from "@/lib/paths";
 import { send } from "@/lib/send";
-import type { CreateGarden, Garden } from "@/types/api";
+import type { CreateGarden, Garden, UpdateGarden } from "@/types/api";
 
 async function addGarden(garden: CreateGarden): Promise<Garden> {
   const answer = await send(paths.api.gardens, garden);
@@ -11,7 +11,7 @@ async function addGarden(garden: CreateGarden): Promise<Garden> {
 
 async function editGarden(
   gardenId: number,
-  garden: CreateGarden,
+  garden: UpdateGarden,
 ): Promise<Garden> {
   const answer = await send(paths.api.garden(gardenId), garden, "PUT");
   return answer.json();

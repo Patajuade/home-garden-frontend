@@ -14,8 +14,8 @@ const columns = [
 
 type PlantTableProps = {
   plants: Plant[];
-  onEdit: (plant: Plant) => void;
-  onDelete: (plant: Plant) => void;
+  onEdit: (plantId: number) => void;
+  onDelete: (plantId: number) => void;
 };
 
 export function PlantTable({ plants, onEdit, onDelete }: PlantTableProps) {

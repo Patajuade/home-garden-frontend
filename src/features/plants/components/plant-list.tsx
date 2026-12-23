@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { flushSync } from "react-dom";
-import { DeleteDialog } from "@/components/delete-dialog";
 import { Dialog } from "@/components/dialog";
 import { useDeletePlant } from "@/features/plants/api/delete-plant";
 import { PlantCard } from "@/features/plants/components/plant-card";
@@ -15,24 +14,26 @@ type PlantListProps = {
 };
 
 export function PlantList({ garden, plants, onDeleted }: PlantListProps) {
-  const [plantToEdit, setPlantToEdit] = useState<Plant>();
-  const [plantToDelete, setPlantToDelete] = useState<Plant>();
+  const [idToEdit, setIdToEdit] = useState<number>();
+  const [idToDelete, setIdToDelete] = useState<number>();
   const deletion = useDeletePlant(garden.gardenId);
+  const plantToEdit = plants.find(({ plantId }) => plantId === idToEdit);
+  const plantToDelete = plants.find(({ plantId }) => plantId === idToDelete);
 
   function closeForm() {
-    setPlantToEdit(undefined);
+    setIdToEdit(undefined);
   }
 
   function closeDeletion() {
-    setPlantToDelete(undefined);
+    setIdToDelete(undefined);
   }
 
-  function askToDelete(plant: Plant) {
+  function askToDelete(plantId: number) {
     deletion.reset();
-    setPlantToDelete(plant);
+    setIdToDelete(plantId);
   }
 
-  function deletePlant({ plantId }: Plant) {
+  function deletePlant(plantId: number) {
     deletion.mutate(plantId, {
       onSuccess: () => {
         flushSync(closeDeletion);
@@ -53,7 +54,7 @@ export function PlantList({ garden, plants, onDeleted }: PlantListProps) {
               <PlantCard
                 key={plant.plantId}
                 plant={plant}
-                onEdit={setPlantToEdit}
+                onEdit={setIdToEdit}
                 onDelete={askToDelete}
               />
             ))}
@@ -61,32 +62,32 @@ export function PlantList({ garden, plants, onDeleted }: PlantListProps) {
           <div className="hidden rounded-2xl bg-white lg:block">
             <PlantTable
               plants={plants}
-              onEdit={setPlantToEdit}
+              onEdit={setIdToEdit}
               onDelete={askToDelete}
             />
           </div>
         </>
       )}
       {plantToEdit && (
-        <Dialog title="Edit plant" onClose={closeForm}>
-          <PlantForm
-            garden={garden}
-            plants={plants}
-            plant={plantToEdit}
-            onSaved={closeForm}
-            onCancel={closeForm}
-          />
-        </Dialog>
+        <PlantForm
+          garden={garden}
+          plants={plants}
+          plant={plantToEdit}
+          onSaved={closeForm}
+          onClose={closeForm}
+        />
       )}
       {plantToDelete && (
-        <DeleteDialog
-          name={plantToDelete.plantName}
-          warning="This can't be undone."
+        <Dialog
+          title={`Delete “${plantToDelete.plantName}”?`}
+          kind="delete"
+          mutation={deletion}
           errorMessage="We couldn't delete this plant. Please try again."
-          deletion={deletion}
-          onConfirm={() => deletePlant(plantToDelete)}
+          onSubmit={() => deletePlant(plantToDelete.plantId)}
           onClose={closeDeletion}
-        />
+        >
+          <p>This can&apos;t be undone.</p>
+        </Dialog>
       )}
     </>
   );

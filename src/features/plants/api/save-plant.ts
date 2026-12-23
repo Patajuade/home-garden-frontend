@@ -2,14 +2,14 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { plantsQuery } from "@/features/plants/api/get-plants";
 import { paths } from "@/lib/paths";
 import { send } from "@/lib/send";
-import type { CreatePlant, Plant } from "@/types/api";
+import type { CreatePlant, Plant, UpdatePlant } from "@/types/api";
 
 async function addPlant(plant: CreatePlant): Promise<Plant> {
   const answer = await send(paths.api.plants, plant);
   return answer.json();
 }
 
-async function editPlant(plantId: number, plant: CreatePlant): Promise<Plant> {
+async function editPlant(plantId: number, plant: UpdatePlant): Promise<Plant> {
   const answer = await send(paths.api.plant(plantId), plant, "PUT");
   return answer.json();
 }

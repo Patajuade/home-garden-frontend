@@ -1,14 +1,37 @@
+import type { UseMutationResult } from "@tanstack/react-query";
 import { type SyntheticEvent, useId, useLayoutEffect, useRef } from "react";
+import { Button } from "@/components/button";
+import { Message } from "@/components/message";
+
+const buttons = {
+  save: { label: "Save", busyLabel: "Saving…", kind: "main" },
+  delete: { label: "Delete", busyLabel: "Deleting…", kind: "dangerMain" },
+} as const;
 
 type DialogProps = {
   title: string;
+  kind: keyof typeof buttons;
+  mutation: Pick<UseMutationResult, "isPending" | "isSuccess" | "isError">;
+  errorMessage: string;
+  onSubmit: () => void;
   onClose: () => void;
   children: React.ReactNode;
 };
 
-export function Dialog({ title, onClose, children }: DialogProps) {
+export function Dialog({
+  title,
+  kind,
+  mutation,
+  errorMessage,
+  onSubmit,
+  onClose,
+  children,
+}: DialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const button = buttons[kind];
+  const isBusy = mutation.isPending || mutation.isSuccess;
+  const buttonLabel = isBusy ? button.busyLabel : button.label;
 
   useLayoutEffect(() => {
     const element = dialog.current;
@@ -18,6 +41,11 @@ export function Dialog({ title, onClose, children }: DialogProps) {
 
   function handleClose(event: SyntheticEvent<HTMLDialogElement>) {
     if (!event.currentTarget.open) onClose();
+  }
+
+  function handleSubmit(event: SyntheticEvent) {
+    event.preventDefault();
+    onSubmit();
   }
 
   return (
@@ -30,7 +58,28 @@ export function Dialog({ title, onClose, children }: DialogProps) {
       <h2 id={titleId} className="mb-4 text-xl font-semibold">
         {title}
       </h2>
-      {children}
+      <form
+        noValidate
+        autoComplete="off"
+        onSubmit={handleSubmit}
+        className="grid gap-4"
+      >
+        {children}
+        {mutation.isError && <Message kind="failure">{errorMessage}</Message>}
+        <div className="mt-2 flex justify-end gap-3">
+          <Button
+            type="button"
+            kind="secondary"
+            busy={isBusy}
+            onClick={onClose}
+          >
+            Cancel
+          </Button>
+          <Button type="submit" kind={button.kind} busy={isBusy}>
+            {buttonLabel}
+          </Button>
+        </div>
+      </form>
     </dialog>
   );
 }

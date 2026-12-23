@@ -3,8 +3,8 @@ import type { Plant } from "@/types/api";
 
 type PlantActionsProps = {
   plant: Plant;
-  onEdit: (plant: Plant) => void;
-  onDelete: (plant: Plant) => void;
+  onEdit: (plantId: number) => void;
+  onDelete: (plantId: number) => void;
 };
 
 export function PlantActions({ plant, onEdit, onDelete }: PlantActionsProps) {
@@ -14,7 +14,7 @@ export function PlantActions({ plant, onEdit, onDelete }: PlantActionsProps) {
         type="button"
         kind="secondary"
         aria-label={`Edit ${plant.plantName}`}
-        onClick={() => onEdit(plant)}
+        onClick={() => onEdit(plant.plantId)}
       >
         Edit
       </Button>
@@ -22,7 +22,7 @@ export function PlantActions({ plant, onEdit, onDelete }: PlantActionsProps) {
         type="button"
         kind="danger"
         aria-label={`Delete ${plant.plantName}`}
-        onClick={() => onDelete(plant)}
+        onClick={() => onDelete(plant.plantId)}
       >
         Delete
       </Button>

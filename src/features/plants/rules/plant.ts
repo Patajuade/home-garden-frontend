@@ -16,7 +16,10 @@ export function createPlantSchema(areaLeft: number) {
   return z.object({
     plantName: typedName("Enter a name"),
     species: typedName("Enter a species"),
-    plantType: z.enum(["vegetable", "fruit", "flower"], "Choose a type"),
+    plantType: z.enum(
+      Object.keys(plantTypes) as PlantPlantType[],
+      "Choose a type",
+    ),
     plantationDate: z.iso
       .date("Enter a date")
       .transform((date) => `${date}T00:00:00Z`),

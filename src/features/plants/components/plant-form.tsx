@@ -1,8 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { Button } from "@/components/button";
+import { Dialog } from "@/components/dialog";
 import { Field } from "@/components/field";
-import { Message } from "@/components/message";
 import { RadioGroup } from "@/components/radio-group";
 import { useSavePlant } from "@/features/plants/api/save-plant";
 import { getAreaLeft } from "@/features/plants/rules/area";
@@ -19,7 +18,7 @@ type PlantFormProps = {
   plants: Plant[];
   plant?: Plant;
   onSaved: () => void;
-  onCancel: () => void;
+  onClose: () => void;
 };
 
 export function PlantForm({
@@ -27,7 +26,7 @@ export function PlantForm({
   plants,
   plant,
   onSaved,
-  onCancel,
+  onClose,
 }: PlantFormProps) {
   const { gardenId, totalSurfaceArea } = garden;
   const areaLeft = getAreaLeft(totalSurfaceArea, plants, plant?.plantId);
@@ -37,11 +36,10 @@ export function PlantForm({
   });
   const { errors } = formState;
   const save = useSavePlant(gardenId, plant?.plantId);
-  const isBusy = save.isPending || save.isSuccess;
-  const buttonLabel = isBusy ? "Saving…" : "Save";
+  const title = plant ? "Edit plant" : "Add a plant";
   const isRefused =
     save.error instanceof RequestError && save.error.status === 400;
-  const failure = isRefused
+  const errorMessage = isRefused
     ? "The service refused this plant. Try a slightly smaller area."
     : "We couldn't save this plant. Please try again.";
 
@@ -50,11 +48,13 @@ export function PlantForm({
   }
 
   return (
-    <form
-      noValidate
-      autoComplete="off"
+    <Dialog
+      title={title}
+      kind="save"
+      mutation={save}
+      errorMessage={errorMessage}
       onSubmit={handleSubmit(onSubmit)}
-      className="grid gap-4"
+      onClose={onClose}
     >
       <Field
         label="Name"
@@ -96,15 +96,6 @@ export function PlantForm({
           {...register("idealHumidityLevel")}
         />
       </div>
-      {save.isError && <Message kind="failure">{failure}</Message>}
-      <div className="flex gap-3">
-        <Button type="submit" busy={isBusy}>
-          {buttonLabel}
-        </Button>
-        <Button type="button" kind="secondary" busy={isBusy} onClick={onCancel}>
-          Cancel
-        </Button>
-      </div>
-    </form>
+    </Dialog>
   );
 }

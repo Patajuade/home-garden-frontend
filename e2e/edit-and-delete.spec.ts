@@ -263,7 +263,43 @@ test.describe("deleting a plant", () => {
     await inDialog(page, "Delete").click();
     await expect(dialog(page)).toHaveCount(0);
     await expect(plant(page, "Basil")).toHaveCount(0);
-    await expect(plant(page, "Mint")).toBeVisible();
+    await button(page, "Delete Mint").click();
+    await inDialog(page, "Delete").click();
+    await expect(page.getByText("No plants yet.")).toBeVisible();
+  });
+
+  test("can't be cancelled once it is sent", async ({ page }) => {
+    await openGarden(page, await accountWithGarden("Balcony", 6, [basil]));
+    let letThrough = () => {};
+    const wait = new Promise<void>((resolve) => (letThrough = resolve));
+    await page.route("/api/plants/*", async (route) => {
+      await wait;
+      await route.continue();
+    });
+    await button(page, "Delete Basil").click();
+    await inDialog(page, "Delete").click();
+    await expect(inDialog(page, "Cancel")).toBeDisabled();
+    letThrough();
+
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(plant(page, "Basil")).toHaveCount(0);
+  });
+
+  test("closes the window when another tab has already deleted it", async ({
+    page,
+    context,
+  }) => {
+    await openGarden(page, await accountWithGarden("Balcony", 6, [basil]));
+    await button(page, "Delete Basil").click();
+    const otherTab = await context.newPage();
+    await otherTab.goto(page.url());
+    await button(otherTab, "Delete Basil").click();
+    await inDialog(otherTab, "Delete").click();
+    await expect(plant(otherTab, "Basil")).toHaveCount(0);
+
+    await inDialog(page, "Delete").click();
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(page.getByText("No plants yet.")).toBeVisible();
   });
 });
 
