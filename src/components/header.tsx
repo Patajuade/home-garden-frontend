@@ -6,6 +6,7 @@ export function Header({ children }: { children?: React.ReactNode }) {
       <div className="mx-auto flex min-h-14 max-w-5xl items-center justify-between px-4">
         <Link
           href="/"
+          prefetch={false}
           className="inline-flex min-h-11 items-center text-lg font-semibold"
         >
           Home Garden

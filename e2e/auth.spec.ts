@@ -198,6 +198,7 @@ test.describe("the session", () => {
 
     await expect(page).toHaveURL("/login");
     expect(await context.cookies()).toEqual([]);
+    await page.waitForLoadState("networkidle");
     await page.goBack();
     await expect(page).toHaveURL("/login");
   });
