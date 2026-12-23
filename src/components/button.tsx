@@ -1,4 +1,4 @@
-import { ComponentProps, MouseEvent } from "react";
+import type { ComponentProps, MouseEvent } from "react";
 
 const styles = {
   main: "bg-green-800 text-white hover:bg-green-900",

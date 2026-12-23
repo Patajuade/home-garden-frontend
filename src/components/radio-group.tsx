@@ -1,4 +1,4 @@
-import { ComponentProps, useId } from "react";
+import { type ComponentProps, useId } from "react";
 
 type RadioGroupProps = Omit<ComponentProps<"input">, "type" | "value"> & {
   legend: string;

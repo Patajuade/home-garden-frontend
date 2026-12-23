@@ -1,4 +1,4 @@
-import { ComponentProps, ReactNode, useId } from "react";
+import { type ComponentProps, type ReactNode, useId } from "react";
 
 type FieldProps = ComponentProps<"input"> &
   ComponentProps<"textarea"> & {

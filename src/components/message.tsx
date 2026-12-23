@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import type { ReactNode } from "react";
 
 const styles = {
   success: "border-green-800 bg-green-50 text-green-900",
