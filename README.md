@@ -97,6 +97,34 @@ I work alone, so no teammate stops a mistake before it reaches `main`. A [GitHub
 - A Node.js server has to run, and each request makes one more stop.
 - Security fixes come out almost every month, so Next.js has to stay up to date.
 
+### 3. TanStack Query
+
+The browser asks for the gardens, and [TanStack Query](https://tanstack.com/query/latest) keeps them in memory.
+
+**Why**
+
+- The API is slow. What is already loaded shows at once, then updates by itself.
+- About one read in ten fails. TanStack Query [tries again up to three times](https://tanstack.com/query/latest/docs/framework/react/guides/query-retries), so an error only shows after four failures in a row. If the failures are independent, that is one read in ten thousand.
+- A saved garden is in the list at once, without waiting for the API again.
+
+Two kinds of requests are never sent again by the app:
+
+- A request that the API refuses, for example when the session has ended. The answer would be the same.
+- A change. If only the answer got lost, a second try would create the same garden twice.
+
+When the session ends, the server deletes the cookie, and the browser opens the login page. This is in one place, [`src/lib/query-client.ts`](src/lib/query-client.ts), for every request.
+
+**Options I rejected**
+
+- Loading the data on the server, as Next.js does by default. Coming back to a page would mean waiting for the API again.
+- SWR. It is smaller, but it shows the error as soon as a read fails, and only tries again a few seconds later.
+- `useEffect` and `fetch`. I would have to write the memory and the new tries myself.
+
+**Downsides I accept**
+
+- It is one more library: [about 17 kB](https://bundlejs.com/?q=@tanstack/react-query@5.108.9) once compressed. To check it, open the link and press "Build".
+- On the first page, the data arrives after the JavaScript.
+
 ### 4. The session in a cookie
 
 When someone logs in, the API gives a token. The Next.js server stores it in a cookie:
@@ -200,6 +228,31 @@ Jest tests the business rules, which are plain functions. Playwright tests the s
 - When a Playwright test fails, it doesn't say which component is wrong.
 - Jest uses two packages with known vulnerabilities, `glob` and `minimatch`. They only run during the tests, never in the app. The [`overrides`](https://docs.npmjs.com/cli/v11/configuring-npm/package-json#overrides) in `package.json` install the fixed versions, until Jest does it itself.
 
+### 10. No tool for the state of the app
+
+There is no Redux and no Zustand. Everything the app has to remember already has a place:
+
+| What the app remembers    | Where                   |
+| ------------------------- | ----------------------- |
+| The gardens               | TanStack Query          |
+| Loading, saving, failures | TanStack Query          |
+| What people type          | The form (decision 6)   |
+| The session               | The cookie (decision 4) |
+
+**Why**
+
+- Nothing is left for the screens to share.
+- There are fewer places to empty when someone logs out.
+
+**Options I rejected**
+
+- Redux Toolkit. It keeps track of every change, which helps in a big app, but it needs more code.
+- Zustand. It is small, but I would have nothing to put in it.
+
+**Downsides I accept**
+
+- If two distant screens have to share something that doesn't come from the API, I will have to change this decision.
+
 ### 11. Types generated from the API
 
 [Orval](https://orval.dev) reads the OpenAPI document of the API, and writes its types in [`src/types/api.ts`](src/types/api.ts). It only writes the types: I write the requests myself.
@@ -220,6 +273,26 @@ Jest tests the business rules, which are plain functions. Playwright tests the s
 
 - Types check my code, not what the API really sends.
 - Orval installs many packages. They only run during development.
+
+### 12. No offline mode
+
+People can't open the app without a connection. If the connection drops while they use it, what is on the screen stays, and they can try again.
+
+By default, TanStack Query [waits for the connection](https://tanstack.com/query/latest/docs/framework/react/guides/network-mode) before it sends anything. The button would stay on "Saving…", and someone who closes the page would lose their garden without knowing it. With `networkMode: "always"`, a message shows at once.
+
+**Why**
+
+- No copy of the gardens, with their location, stays on the phone.
+- It is simpler, and the assignment doesn't ask for it.
+
+**Options I rejected**
+
+- Keeping the data on the device, with a service worker. It is one more tool, and private data to protect.
+- Saving changes offline. The API could refuse them later, and people would have to correct them.
+
+**Downsides I accept**
+
+- Someone in a garden without a connection can't open the app.
 
 ### 13. Code grouped by feature
 
@@ -263,14 +336,16 @@ Each subject has its own folder: `auth`, `gardens` and `plants`. I follow the [p
 
 ### Smaller choices
 
-| Choice               | Why                                                                                                                                         |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Prettier             | The code has a single style, so a diff only shows real changes.                                                                             |
-| `.gitattributes`     | Without it, the formatting check fails on Windows.                                                                                          |
-| Node.js 26 in the CI | It is the current LTS version. The app also runs on versions 22 and 24.                                                                     |
-| Port 3001            | The API already uses port 3000.                                                                                                             |
-| TypeScript 5         | Next.js installs this version. The ESLint rules for TypeScript don't accept version 7 yet.                                                  |
-| `AGENTS.md`          | It gives AI tools my rules for this project. Next.js adds its own: read the documentation of the installed version before writing any code. |
+| Choice                  | Why                                                                                                                                                                                                                         |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prettier                | The code has a single style, so a diff only shows real changes.                                                                                                                                                             |
+| `.gitattributes`        | Without it, the formatting check fails on Windows.                                                                                                                                                                          |
+| Node.js 26 in the CI    | It is the current LTS version. The app also runs on versions 22 and 24.                                                                                                                                                     |
+| Port 3001               | The API already uses port 3000.                                                                                                                                                                                             |
+| TypeScript 5            | Next.js installs this version. The ESLint rules for TypeScript don't accept version 7 yet.                                                                                                                                  |
+| `AGENTS.md`             | It gives AI tools my rules for this project. Next.js adds its own: read the documentation of the installed version before writing any code.                                                                                 |
+| "Try again" after a bug | It empties the memory of TanStack Query, then calls the [`retry`](https://nextjs.org/docs/app/api-reference/file-conventions/error#retry) of Next.js. Without the first step, the same data could cause the same bug again. |
+| 2,5 or 2.5              | The forms accept both, because the keypad of some phones only has a comma.                                                                                                                                                  |
 
 ## How I work
 
