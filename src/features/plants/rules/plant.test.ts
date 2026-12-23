@@ -1,4 +1,8 @@
-import { createPlantSchema, formatDate } from "@/features/plants/rules/plant";
+import {
+  createPlantSchema,
+  formatDate,
+  getTypedPlant,
+} from "@/features/plants/rules/plant";
 
 const typed = {
   plantName: "Pumpkin",
@@ -71,4 +75,20 @@ test("limits the names to 60 characters", () => {
 
 test("writes a date in full", () => {
   expect(formatDate("2026-05-20T00:00:00Z")).toBe("20 May 2026");
+});
+
+test("saves the same plant when people change nothing", () => {
+  const values = {
+    plantName: "Basil",
+    species: "Ocimum basilicum",
+    plantType: "vegetable" as const,
+    plantationDate: "2026-05-12T00:00:00Z",
+    surfaceAreaRequired: 0.5,
+    idealHumidityLevel: 0,
+  };
+  const ids = { plantId: 1, gardenId: 1, createdAt: "", updatedAt: "" };
+
+  expect(
+    createPlantSchema(1).parse(getTypedPlant({ ...values, ...ids })),
+  ).toEqual(values);
 });

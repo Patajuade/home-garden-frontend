@@ -6,24 +6,30 @@ import { Button, ButtonLink } from "@/components/button";
 import { Field } from "@/components/field";
 import { Message } from "@/components/message";
 import { RadioGroup } from "@/components/radio-group";
-import { useAddPlant } from "@/features/plants/api/add-plant";
+import { useSavePlant } from "@/features/plants/api/save-plant";
 import { getAreaLeft } from "@/features/plants/rules/area";
-import { createPlantSchema, plantTypes } from "@/features/plants/rules/plant";
+import {
+  createPlantSchema,
+  getTypedPlant,
+  plantTypes,
+} from "@/features/plants/rules/plant";
 import { paths } from "@/lib/paths";
 import { RequestError } from "@/lib/send";
 import type { CreatePlant, Garden, Plant } from "@/types/api";
 
-type PlantFormProps = { garden: Garden; plants: Plant[] };
+type PlantFormProps = { garden: Garden; plants: Plant[]; plant?: Plant };
 
-export function PlantForm({ garden, plants }: PlantFormProps) {
+export function PlantForm({ garden, plants, plant }: PlantFormProps) {
   const { gardenId, totalSurfaceArea } = garden;
   const router = useRouter();
-  const areaLeft = getAreaLeft(totalSurfaceArea, plants);
+  const areaLeft = getAreaLeft(totalSurfaceArea, plants, plant?.plantId);
   const { register, handleSubmit, reset, formState } = useForm({
     resolver: zodResolver(createPlantSchema(areaLeft)),
+    values: plant && getTypedPlant(plant),
+    resetOptions: { keepDirtyValues: true },
   });
   const { errors } = formState;
-  const save = useAddPlant(gardenId);
+  const save = useSavePlant(gardenId, plant?.plantId);
   const { reset: resetSave } = save;
   const isBusy = save.isPending || save.isSuccess;
   const buttonLabel = isBusy ? "Saving…" : "Save";
@@ -35,7 +41,7 @@ export function PlantForm({ garden, plants }: PlantFormProps) {
 
   useLayoutEffect(
     () => () => {
-      reset();
+      reset(undefined, { keepDirtyValues: false });
       resetSave();
     },
     [reset, resetSave],

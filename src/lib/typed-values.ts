@@ -15,4 +15,4 @@ export function typedName(emptyMessage: string) {
 export const typedArea = z
   .string()
   .transform(parseNumber)
-  .pipe(z.number(areaMessage).positive(areaMessage));
+  .pipe(z.number(areaMessage).positive({ error: areaMessage, abort: true }));

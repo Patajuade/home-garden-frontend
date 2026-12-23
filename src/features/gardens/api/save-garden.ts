@@ -9,16 +9,26 @@ async function addGarden(garden: CreateGarden): Promise<Garden> {
   return answer.json();
 }
 
-export function useAddGarden() {
+async function editGarden(
+  gardenId: number,
+  garden: CreateGarden,
+): Promise<Garden> {
+  const answer = await send(paths.api.garden(gardenId), garden, "PUT");
+  return answer.json();
+}
+
+export function useSaveGarden(gardenId?: number) {
   const queryClient = useQueryClient();
   const { queryKey } = gardensQuery;
 
   return useMutation({
-    mutationFn: addGarden,
-    onSuccess: (garden) => {
-      queryClient.setQueryData(
-        queryKey,
-        (gardens) => gardens && [...gardens, garden],
+    mutationFn: (garden: CreateGarden) =>
+      gardenId ? editGarden(gardenId, garden) : addGarden(garden),
+    onSuccess: (saved) => {
+      queryClient.setQueryData(queryKey, (gardens) =>
+        gardenId
+          ? gardens?.map((one) => (one.gardenId === gardenId ? saved : one))
+          : gardens && [...gardens, saved],
       );
     },
     onSettled: () => {

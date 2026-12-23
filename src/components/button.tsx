@@ -6,6 +6,8 @@ const base =
 const styles = {
   main: `${base} bg-green-800 text-white hover:bg-green-900`,
   secondary: `${base} border border-stone-500 bg-white text-stone-900 hover:bg-stone-100`,
+  danger: `${base} border border-red-700 bg-white text-red-700 hover:bg-red-50`,
+  dangerMain: `${base} bg-red-700 text-white hover:bg-red-800`,
 };
 
 type Kind = keyof typeof styles;
@@ -36,16 +38,8 @@ export function Button({
   );
 }
 
-type ButtonLinkProps = {
-  kind?: Kind;
-  href: string;
-  children: React.ReactNode;
-};
+type ButtonLinkProps = React.ComponentProps<typeof Link> & { kind?: Kind };
 
-export function ButtonLink({ kind = "main", href, children }: ButtonLinkProps) {
-  return (
-    <Link href={href} className={styles[kind]}>
-      {children}
-    </Link>
-  );
+export function ButtonLink({ kind = "main", ...props }: ButtonLinkProps) {
+  return <Link {...props} className={styles[kind]} />;
 }

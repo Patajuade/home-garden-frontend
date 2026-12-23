@@ -7,20 +7,28 @@ import { useForm } from "react-hook-form";
 import { Button, ButtonLink } from "@/components/button";
 import { Field, TextAreaField } from "@/components/field";
 import { Message } from "@/components/message";
-import { useAddGarden } from "@/features/gardens/api/add-garden";
-import { gardenSchema } from "@/features/gardens/rules/garden";
+import { useSaveGarden } from "@/features/gardens/api/save-garden";
+import {
+  createGardenSchema,
+  getTypedGarden,
+} from "@/features/gardens/rules/garden";
 import { paths } from "@/lib/paths";
-import type { CreateGarden } from "@/types/api";
+import type { CreateGarden, Garden, Plant } from "@/types/api";
 
-export function GardenForm() {
+type GardenFormProps = { garden?: Garden; plants?: Plant[] };
+
+export function GardenForm({ garden, plants = [] }: GardenFormProps) {
   const router = useRouter();
   const { register, handleSubmit, reset, formState } = useForm({
-    resolver: zodResolver(gardenSchema),
+    resolver: zodResolver(createGardenSchema(plants)),
+    values: garden && getTypedGarden(garden),
+    resetOptions: { keepDirtyValues: true },
   });
   const { errors } = formState;
-  const save = useAddGarden();
+  const save = useSaveGarden(garden?.gardenId);
   const { reset: resetSave } = save;
   const isBusy = save.isPending || save.isSuccess;
+  const cancelPath = garden ? paths.garden(garden.gardenId) : paths.gardens;
   const buttonLabel = isBusy ? "Saving…" : "Save";
 
   const optional = (
@@ -29,14 +37,14 @@ export function GardenForm() {
 
   useLayoutEffect(
     () => () => {
-      reset();
+      reset(undefined, { keepDirtyValues: false });
       resetSave();
     },
     [reset, resetSave],
   );
 
-  function onSubmit(garden: CreateGarden) {
-    save.mutate(garden, {
+  function onSubmit(values: CreateGarden) {
+    save.mutate(values, {
       onSuccess: ({ gardenId }) => router.push(paths.garden(gardenId)),
     });
   }
@@ -97,7 +105,7 @@ export function GardenForm() {
         <Button type="submit" busy={isBusy}>
           {buttonLabel}
         </Button>
-        <ButtonLink kind="secondary" href={paths.gardens}>
+        <ButtonLink kind="secondary" href={cancelPath}>
           Cancel
         </ButtonLink>
       </div>

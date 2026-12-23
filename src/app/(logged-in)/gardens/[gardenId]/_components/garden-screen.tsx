@@ -1,31 +1,83 @@
 "use client";
 
-import { ButtonLink } from "@/components/button";
+import { useRouter } from "next/navigation";
+import { useLayoutEffect, useRef } from "react";
+import { Button, ButtonLink } from "@/components/button";
+import { DeleteDialog } from "@/components/delete-dialog";
 import { QueryStatus } from "@/components/query-status";
+import { useDeleteGarden } from "@/features/gardens/api/delete-garden";
 import { useGarden } from "@/features/gardens/api/get-gardens";
 import { GardenDetails } from "@/features/gardens/components/garden-details";
 import { GardenNotFound } from "@/features/gardens/components/garden-not-found";
+import { getDeletionWarning } from "@/features/gardens/rules/deletion";
 import { usePlants } from "@/features/plants/api/get-plants";
 import { PlantList } from "@/features/plants/components/plant-list";
 import { paths } from "@/lib/paths";
 
 export function GardenScreen({ gardenId }: { gardenId: number }) {
+  const router = useRouter();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const plantsTitle = useRef<HTMLHeadingElement>(null);
   const garden = useGarden(gardenId);
   const plants = usePlants(gardenId);
+  const deletion = useDeleteGarden();
+  const { reset: resetDeletion } = deletion;
+  const isLeaving = deletion.isPending || deletion.isSuccess;
+
+  useLayoutEffect(() => () => resetDeletion(), [resetDeletion]);
+
+  function askToDelete() {
+    resetDeletion();
+    dialog.current?.showModal();
+  }
+
+  function deleteGarden() {
+    deletion.mutate(gardenId, { onSuccess: () => router.push(paths.gardens) });
+  }
 
   return (
     <>
       <QueryStatus query={garden} name="this garden" />
-      {garden.data === null && <GardenNotFound />}
+      {garden.data === null && !isLeaving && <GardenNotFound />}
       {garden.data && (
         <>
-          <GardenDetails garden={garden.data} />
+          <div className="gap-6 lg:flex lg:items-end lg:justify-between">
+            <GardenDetails garden={garden.data} />
+            <div className="mt-4 flex shrink-0 gap-3">
+              <ButtonLink kind="secondary" href={paths.editGarden(gardenId)}>
+                Edit garden
+              </ButtonLink>
+              <Button type="button" kind="danger" onClick={askToDelete}>
+                Delete garden
+              </Button>
+            </div>
+          </div>
           <div className="mt-8 mb-3 flex items-center justify-between gap-3">
-            <h2 className="text-xl font-semibold">Plants</h2>
+            <h2
+              ref={plantsTitle}
+              tabIndex={-1}
+              className="text-xl font-semibold"
+            >
+              Plants
+            </h2>
             <ButtonLink href={paths.addPlant(gardenId)}>Add a plant</ButtonLink>
           </div>
           <QueryStatus query={plants} name="the plants" />
-          {plants.data && <PlantList plants={plants.data} />}
+          {plants.data && (
+            <PlantList
+              gardenId={gardenId}
+              plants={plants.data}
+              onDeleted={() => plantsTitle.current?.focus()}
+            />
+          )}
+          <DeleteDialog
+            ref={dialog}
+            name={garden.data.gardenName}
+            warning={getDeletionWarning(plants.data?.length)}
+            errorMessage="We couldn't delete this garden. Please try again."
+            deletion={deletion}
+            onConfirm={deleteGarden}
+          />
         </>
       )}
     </>
