@@ -15,6 +15,11 @@ const plants: Plant[] = [];
 const failures: string[] = [];
 let lastId = 0;
 const now = "2026-12-23 12:00:00";
+const noLocation = {
+  latitude: null,
+  longitude: null,
+  locationDescription: null,
+};
 
 createServer(async (request, response) => {
   const answer = (status: number, body: object = {}) => {
@@ -80,9 +85,7 @@ createServer(async (request, response) => {
 
   if (route === "POST /gardens") {
     const garden = {
-      latitude: null,
-      longitude: null,
-      locationDescription: null,
+      ...noLocation,
       ...(JSON.parse(text) as CreateGarden),
       gardenId: ++lastId,
       createdAt: now,
@@ -109,12 +112,8 @@ createServer(async (request, response) => {
     if (!garden) return answer(404);
     if (garden.owner !== owner) return answer(403);
     if (method === "PUT") {
-      const empty = {
-        latitude: null,
-        longitude: null,
-        locationDescription: null,
-      };
-      return answer(200, Object.assign(garden, empty, JSON.parse(text)));
+      const changes = { ...noLocation, ...JSON.parse(text) };
+      return answer(200, Object.assign(garden, changes));
     }
     gardens.splice(gardens.indexOf(garden), 1);
     return answer(204);

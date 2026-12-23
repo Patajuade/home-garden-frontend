@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { ButtonLink } from "@/components/button";
 import { Header } from "@/components/header";
+import { TextLink } from "@/components/text-link";
 import { LogOutButton } from "@/features/auth/components/log-out-button";
 import { paths } from "@/lib/paths";
 
@@ -17,7 +17,7 @@ export default function NotFoundPage() {
           We can&apos;t find this page
         </h1>
         <p className="mb-4">The address may be wrong.</p>
-        <ButtonLink href={paths.gardens}>Back to my gardens</ButtonLink>
+        <TextLink href={paths.gardens}>Back to my gardens</TextLink>
       </main>
     </>
   );

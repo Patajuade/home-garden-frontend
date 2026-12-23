@@ -1,4 +1,4 @@
-import { formatCoordinates } from "@/features/gardens/rules/format";
+import { formatCoordinates } from "@/features/gardens/rules/garden";
 import { formatArea } from "@/lib/area";
 import type { Garden } from "@/types/api";
 

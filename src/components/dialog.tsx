@@ -1,5 +1,11 @@
 import type { UseMutationResult } from "@tanstack/react-query";
-import { type SyntheticEvent, useId, useLayoutEffect, useRef } from "react";
+import {
+  type ReactNode,
+  type SyntheticEvent,
+  useId,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import { Button } from "@/components/button";
 import { Message } from "@/components/message";
 
@@ -15,7 +21,7 @@ type DialogProps = {
   errorMessage: string;
   onSubmit: () => void;
   onClose: () => void;
-  children: React.ReactNode;
+  children: ReactNode;
 };
 
 export function Dialog({

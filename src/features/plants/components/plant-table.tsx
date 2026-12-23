@@ -1,3 +1,4 @@
+import { KeyFigure } from "@/components/key-figure";
 import { PlantActions } from "@/features/plants/components/plant-actions";
 import { formatDate, plantTypes } from "@/features/plants/rules/plant";
 import { formatArea } from "@/lib/area";
@@ -49,9 +50,10 @@ export function PlantTable({ plants, onEdit, onDelete }: PlantTableProps) {
               {formatArea(plant.surfaceAreaRequired)}
             </td>
             <td className="px-4 py-3">
-              <span className="inline-block rounded-xl bg-sky-100 px-3 py-1.5 text-xl font-semibold text-sky-900">
-                {plant.idealHumidityLevel}%
-              </span>
+              <KeyFigure
+                kind="humidity"
+                value={`${plant.idealHumidityLevel}%`}
+              />
             </td>
             <td className="px-4 py-3">
               <PlantActions plant={plant} onEdit={onEdit} onDelete={onDelete} />

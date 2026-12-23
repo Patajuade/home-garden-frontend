@@ -8,10 +8,6 @@ type EditGardenProps = { garden: Garden; plants: Plant[] };
 export function EditGarden({ garden, plants }: EditGardenProps) {
   const [isOpen, setIsOpen] = useState(false);
 
-  function close() {
-    setIsOpen(false);
-  }
-
   return (
     <>
       <Button type="button" kind="secondary" onClick={() => setIsOpen(true)}>
@@ -21,8 +17,7 @@ export function EditGarden({ garden, plants }: EditGardenProps) {
         <GardenForm
           garden={garden}
           plants={plants}
-          onSaved={close}
-          onClose={close}
+          onClose={() => setIsOpen(false)}
         />
       )}
     </>

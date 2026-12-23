@@ -1,7 +1,7 @@
 import * as z from "zod";
 import { getAreaMistake } from "@/features/plants/rules/area";
 import { parseNumber } from "@/lib/parse-number";
-import { typedArea, typedName } from "@/lib/typed-values";
+import { numberBetween, typedArea, typedName } from "@/lib/typed-values";
 import type { Plant, PlantPlantType } from "@/types/api";
 
 export const plantTypes: Record<PlantPlantType, string> = {
@@ -9,8 +9,6 @@ export const plantTypes: Record<PlantPlantType, string> = {
   fruit: "Fruit",
   flower: "Flower",
 };
-
-const humidityMessage = "Enter a number from 0 to 100";
 
 export function createPlantSchema(areaLeft: number) {
   return z.object({
@@ -30,12 +28,7 @@ export function createPlantSchema(areaLeft: number) {
     idealHumidityLevel: z
       .string()
       .transform(parseNumber)
-      .pipe(
-        z
-          .number(humidityMessage)
-          .min(0, humidityMessage)
-          .max(100, humidityMessage),
-      ),
+      .pipe(numberBetween(0, 100)),
   });
 }
 

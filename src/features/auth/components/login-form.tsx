@@ -13,8 +13,9 @@ import { RequestError } from "@/lib/send";
 import type { LoginRequest } from "@/types/api";
 
 export function LoginForm() {
-  const { register, handleSubmit, setError, reset, formState } =
-    useForm<LoginRequest>({ resolver: zodResolver(loginSchema) });
+  const { register, handleSubmit, setError, reset, formState } = useForm({
+    resolver: zodResolver(loginSchema),
+  });
   const { errors, isSubmitting, isSubmitSuccessful } = formState;
   const isBusy = isSubmitting || isSubmitSuccessful;
   const buttonLabel = isBusy ? "Logging in…" : "Log in";

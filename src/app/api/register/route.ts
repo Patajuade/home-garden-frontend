@@ -1,10 +1,6 @@
 import type { NextRequest } from "next/server";
-import { callApi } from "@/lib/call-api";
+import { forward } from "@/lib/forward";
 
-export async function POST(request: NextRequest) {
-  const answer = await callApi("/auth/register", {
-    method: "POST",
-    body: await request.text(),
-  });
-  return new Response(null, { status: answer.status });
+export function POST(request: NextRequest) {
+  return forward(request, "/auth/register");
 }

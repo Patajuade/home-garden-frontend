@@ -17,17 +17,10 @@ type PlantFormProps = {
   garden: Garden;
   plants: Plant[];
   plant?: Plant;
-  onSaved: () => void;
   onClose: () => void;
 };
 
-export function PlantForm({
-  garden,
-  plants,
-  plant,
-  onSaved,
-  onClose,
-}: PlantFormProps) {
+export function PlantForm({ garden, plants, plant, onClose }: PlantFormProps) {
   const { gardenId, totalSurfaceArea } = garden;
   const areaLeft = getAreaLeft(totalSurfaceArea, plants, plant?.plantId);
   const { register, handleSubmit, formState } = useForm({
@@ -44,7 +37,7 @@ export function PlantForm({
     : "We couldn't save this plant. Please try again.";
 
   function onSubmit(values: Omit<CreatePlant, "gardenId">) {
-    save.mutate({ ...values, gardenId }, { onSuccess: onSaved });
+    save.mutate({ ...values, gardenId }, { onSuccess: onClose });
   }
 
   return (

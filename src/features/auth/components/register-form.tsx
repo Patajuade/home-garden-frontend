@@ -1,15 +1,15 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLayoutEffect } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/button";
 import { Field } from "@/components/field";
 import { Message } from "@/components/message";
+import { TextLink } from "@/components/text-link";
+import { createAccount } from "@/features/auth/api/create-account";
 import { logIn } from "@/features/auth/api/log-in";
-import { register as createAccount } from "@/features/auth/api/register";
 import {
   registerSchema,
   type RegisterValues,
@@ -19,17 +19,14 @@ import { RequestError } from "@/lib/send";
 
 export function RegisterForm() {
   const router = useRouter();
-  const { register, handleSubmit, setError, reset, formState } =
-    useForm<RegisterValues>({ resolver: zodResolver(registerSchema) });
+  const { register, handleSubmit, setError, reset, formState } = useForm({
+    resolver: zodResolver(registerSchema),
+  });
   const { errors, isSubmitting, isSubmitSuccessful } = formState;
   const isBusy = isSubmitting || isSubmitSuccessful;
   const buttonLabel = isBusy ? "Creating your account…" : "Create account";
 
-  const logInLink = (
-    <Link href={paths.login} className="underline underline-offset-4">
-      Log in
-    </Link>
-  );
+  const logInLink = <TextLink href={paths.login}>Log in</TextLink>;
   const takenMessage = (
     <>This email address already has an account. {logInLink}</>
   );
@@ -57,7 +54,7 @@ export function RegisterForm() {
       await logIn(account);
       window.location.replace(paths.gardens);
     } catch {
-      router.push(paths.loginAfterRegister);
+      router.replace(paths.loginAfterRegister);
     }
   }
 

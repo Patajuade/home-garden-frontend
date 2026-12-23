@@ -10,7 +10,9 @@ export const loginSchema = z.object({
 
 const MAX_PASSWORD_BYTES = 72;
 
-const sizeInBytes = (text: string) => new TextEncoder().encode(text).length;
+function sizeInBytes(text: string) {
+  return new TextEncoder().encode(text).length;
+}
 
 const newPassword = z
   .string()
@@ -29,11 +31,11 @@ export const registerSchema = z
   .refine(
     ({ emailAddress, password }) =>
       password.toLowerCase() !== emailAddress.toLowerCase(),
-    { path: ["password"], message: "Don't use your email address" },
+    { path: ["password"], error: "Don't use your email address" },
   )
   .refine(({ password, confirmPassword }) => password === confirmPassword, {
     path: ["confirmPassword"],
-    message: "The two passwords are different",
+    error: "The two passwords are different",
   });
 
 export type RegisterValues = z.infer<typeof registerSchema>;

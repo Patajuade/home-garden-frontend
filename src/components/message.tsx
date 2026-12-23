@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 const styles = {
   success: "border-green-800 bg-green-50 text-green-900",
   failure: "border-red-700 bg-red-50 text-red-800",
@@ -5,7 +7,7 @@ const styles = {
 
 type MessageProps = {
   kind: keyof typeof styles;
-  children: React.ReactNode;
+  children: ReactNode;
 };
 
 export function Message({ kind, children }: MessageProps) {

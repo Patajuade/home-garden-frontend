@@ -17,8 +17,8 @@ export function AddGarden() {
       </Button>
       {isOpen && (
         <GardenForm
-          onSaved={({ gardenId }) => router.push(paths.garden(gardenId))}
           onClose={() => setIsOpen(false)}
+          onSaved={({ gardenId }) => router.push(paths.garden(gardenId))}
         />
       )}
     </>
