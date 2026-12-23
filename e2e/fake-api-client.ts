@@ -26,9 +26,9 @@ export async function existingAccount() {
   return account;
 }
 
-export async function accountWithGarden(gardenName: string) {
+export async function accountWithGarden(gardenName: string, totalArea = 40) {
   const account = await existingAccount();
-  const garden = { gardenName, totalSurfaceArea: 40 };
+  const garden = { gardenName, totalSurfaceArea: totalArea };
   const token = `token of ${account.emailAddress}`;
   await post("/gardens", JSON.stringify(garden), token);
   return account;

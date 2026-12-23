@@ -1,15 +1,19 @@
 import { createServer } from "node:http";
 import type {
   CreateGarden,
+  CreatePlant,
   Garden,
   LoginRequest,
+  Plant,
   TokenResponse,
 } from "../src/types/api";
 
 const TOKEN = "token of ";
 const passwords = new Map<string, string>();
 const gardens: (Garden & { owner: string })[] = [];
+const plants: Plant[] = [];
 const failures: string[] = [];
+const now = "2026-12-23 12:00:00";
 
 createServer(async (request, response) => {
   const answer = (status: number, body: object = {}) => {
@@ -28,7 +32,14 @@ createServer(async (request, response) => {
   }
 
   const shouldFail = (emailAddress: string) => {
-    const failure = failures.indexOf(`${route} ${emailAddress}`);
+    const failure = failures.findIndex((expected) => {
+      const [method, path, owner] = expected.split(" ");
+      return (
+        method === request.method &&
+        request.url?.startsWith(path) &&
+        owner === emailAddress
+      );
+    });
     if (failure !== -1) failures.splice(failure, 1);
     return failure !== -1;
   };
@@ -67,7 +78,6 @@ createServer(async (request, response) => {
   }
 
   if (route === "POST /gardens") {
-    const now = "2026-12-23 12:00:00";
     const garden = {
       latitude: null,
       longitude: null,
@@ -80,6 +90,41 @@ createServer(async (request, response) => {
     };
     gardens.push(garden);
     return answer(201, garden);
+  }
+
+  const plantsOf = (gardenId: number) => {
+    const garden = gardens.find((one) => one.gardenId === gardenId);
+    if (garden?.owner !== owner) return undefined;
+    return {
+      total: garden.totalSurfaceArea,
+      list: plants.filter((plant) => plant.gardenId === gardenId),
+    };
+  };
+
+  const [, listedGarden] = route.match(/^GET \/plants\/garden\/(\d+)$/) ?? [];
+  if (listedGarden) {
+    const garden = plantsOf(Number(listedGarden));
+    return garden ? answer(200, garden.list) : answer(403);
+  }
+
+  if (route === "POST /plants") {
+    const plant = JSON.parse(text) as CreatePlant;
+    const garden = plantsOf(plant.gardenId);
+    if (!garden) return answer(403);
+
+    let used = plant.surfaceAreaRequired;
+    for (const other of garden.list) used += other.surfaceAreaRequired;
+    const hasTime = plant.plantationDate.includes("T");
+    if (used > garden.total || !hasTime) return answer(400);
+
+    const saved = {
+      ...plant,
+      plantId: plants.length + 1,
+      createdAt: now,
+      updatedAt: now,
+    };
+    plants.push(saved);
+    return answer(201, saved);
   }
 
   answer(404);
