@@ -20,6 +20,8 @@ export function useAddGarden() {
         queryKey,
         (gardens) => gardens && [...gardens, garden],
       );
+    },
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey });
     },
   });

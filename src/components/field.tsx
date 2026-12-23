@@ -35,7 +35,7 @@ function FieldLayout({ label, hint, error, children }: FieldLayoutProps) {
         id,
         "aria-describedby": descriptionIds || undefined,
         "aria-invalid": Boolean(error),
-        className: `mt-1 block min-h-11 w-full rounded-xl bg-white px-3 ${
+        className: `mt-1 block min-h-11 w-full rounded-xl bg-white px-3 placeholder:text-stone-500 ${
           error ? "border-2 border-red-700" : "border border-stone-500"
         }`,
       })}

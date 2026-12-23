@@ -1,0 +1,51 @@
+import { formatDate, plantTypes } from "@/features/plants/rules/plant";
+import { formatArea } from "@/lib/area";
+import type { Plant } from "@/types/api";
+
+const columns = [
+  "Name",
+  "Species",
+  "Type",
+  "Planted",
+  "Area needed",
+  "Target humidity",
+];
+
+export function PlantTable({ plants }: { plants: Plant[] }) {
+  return (
+    <table className="w-full text-left">
+      <caption className="sr-only">Plants in this garden</caption>
+      <thead className="text-stone-600">
+        <tr>
+          {columns.map((column) => (
+            <th key={column} scope="col" className="px-4 py-3 font-medium">
+              {column}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {plants.map((plant) => (
+          <tr key={plant.plantId} className="border-t border-stone-300">
+            <th scope="row" className="px-4 py-3 font-semibold wrap-anywhere">
+              {plant.plantName}
+            </th>
+            <td className="px-4 py-3 wrap-anywhere">{plant.species}</td>
+            <td className="px-4 py-3">{plantTypes[plant.plantType]}</td>
+            <td className="px-4 py-3 whitespace-nowrap">
+              {formatDate(plant.plantationDate)}
+            </td>
+            <td className="px-4 py-3">
+              {formatArea(plant.surfaceAreaRequired)}
+            </td>
+            <td className="px-4 py-3">
+              <span className="inline-block rounded-xl bg-sky-100 px-3 py-1.5 text-xl font-semibold text-sky-900">
+                {plant.idealHumidityLevel}%
+              </span>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}

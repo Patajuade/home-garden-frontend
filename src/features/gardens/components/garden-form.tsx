@@ -51,11 +51,13 @@ export function GardenForm() {
     >
       <Field
         label="Name"
+        placeholder="Back garden"
         error={errors.gardenName?.message}
         {...register("gardenName")}
       />
       <Field
         label="Total area (m²)"
+        placeholder="12.5"
         inputMode="decimal"
         error={errors.totalSurfaceArea?.message}
         {...register("totalSurfaceArea")}
@@ -66,7 +68,7 @@ export function GardenForm() {
         </legend>
         <TextAreaField
           label="Description"
-          hint="For example: behind the house. 200 characters at most."
+          placeholder="Behind the house"
           rows={3}
           error={errors.locationDescription?.message}
           {...register("locationDescription")}
@@ -74,13 +76,13 @@ export function GardenForm() {
         <div className="grid items-start gap-4 sm:grid-cols-2">
           <Field
             label="Latitude"
-            hint="For example: 51.4779"
+            placeholder="51.4779"
             error={errors.latitude?.message}
             {...register("latitude", { deps: "longitude" })}
           />
           <Field
             label="Longitude"
-            hint="For example: -0.0015"
+            placeholder="-0.0015"
             error={errors.longitude?.message}
             {...register("longitude", { deps: "latitude" })}
           />

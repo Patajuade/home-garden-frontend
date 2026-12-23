@@ -16,3 +16,11 @@ export const gardensQuery = queryOptions({
 export function useGardens() {
   return useQuery(gardensQuery);
 }
+
+export function useGarden(gardenId: number) {
+  return useQuery({
+    ...gardensQuery,
+    select: (gardens) =>
+      gardens.find((garden) => garden.gardenId === gardenId) ?? null,
+  });
+}

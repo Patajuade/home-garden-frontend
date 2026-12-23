@@ -16,6 +16,7 @@ export function GardenCard({ garden }: { garden: Garden }) {
         <h2 className="text-lg font-semibold">
           <Link
             href={paths.garden(gardenId)}
+            prefetch
             className="line-clamp-2 text-green-900 underline underline-offset-4 after:absolute after:inset-0"
           >
             {gardenName}
@@ -26,7 +27,11 @@ export function GardenCard({ garden }: { garden: Garden }) {
         )}
         {coordinates && <p className="text-stone-600">{coordinates}</p>}
       </div>
-      <KeyFigure value={formatArea(totalSurfaceArea)} label="Total area" />
+      <KeyFigure
+        kind="area"
+        value={formatArea(totalSurfaceArea)}
+        label="Total area"
+      />
     </li>
   );
 }
