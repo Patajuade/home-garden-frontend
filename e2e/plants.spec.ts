@@ -56,6 +56,17 @@ test.describe("the plants of a garden", () => {
     ]);
   });
 
+  test("says when there are none, even if the API answers null", async ({
+    page,
+  }) => {
+    await page.route("/api/gardens/*/plants", (route) =>
+      route.fulfill({ json: null }),
+    );
+    await openGarden(page, await accountWithGarden("Balcony"));
+
+    await expect(page.getByText("No plants yet.")).toBeVisible();
+  });
+
   test("shows them in a list on a phone", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await openGarden(page, await accountWithGarden("Balcony"));

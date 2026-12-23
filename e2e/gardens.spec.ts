@@ -33,6 +33,13 @@ test.describe("the list of gardens", () => {
     await expect(page.getByText("No gardens yet.")).toBeVisible();
   });
 
+  test("is empty when the API answers null", async ({ page }) => {
+    await page.route("/api/gardens", (route) => route.fulfill({ json: null }));
+    await logIn(page, await existingAccount());
+
+    await expect(page.getByText("No gardens yet.")).toBeVisible();
+  });
+
   test("still shows when the API fails once", async ({ page }) => {
     const account = await accountWithGarden("Balcony");
     await failNext("GET /gardens", account);

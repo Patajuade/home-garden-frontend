@@ -3,9 +3,10 @@ import { paths } from "@/lib/paths";
 import { request } from "@/lib/send";
 import type { Garden } from "@/types/api";
 
-async function getGardens(): Promise<Garden[]> {
+async function getGardens() {
   const answer = await request(paths.api.gardens);
-  return answer.json();
+  const gardens: Garden[] | null = await answer.json();
+  return gardens ?? [];
 }
 
 export const gardensQuery = queryOptions({
