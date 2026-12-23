@@ -129,6 +129,15 @@ Every request first goes through [`src/proxy.ts`](src/proxy.ts). It refuses a ch
 - The API can't cancel a token. A stolen one works until it expires, even after logging out.
 - `Secure` is off during development, because some versions of Safari refuse such a cookie on `http://localhost`.
 
+#### New passwords
+
+A new password needs at least 15 characters, typed twice. The app refuses the email address itself, and a short list of very common passwords.
+
+- [OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#implement-proper-password-strength-controls) calls a password weak below 15 characters when there is no second factor. It also advises against rules such as "one capital letter and one number".
+- The API can't change or recover a password. Typing it twice avoids losing the account because of a typing mistake.
+- The list comes from the [100,000 most used passwords](https://github.com/danielmiessler/SecLists/tree/master/Passwords/Common-Credentials) of the British cyber security centre. I only kept the simplest ones of 15 characters or more. A bigger list would refuse more, but every browser would have to download it.
+- The app is the only one to check this: the API accepts 8 characters from anyone who calls it directly.
+
 ### 6. React Hook Form and Zod
 
 [React Hook Form](https://react-hook-form.com) follows what people type, and [Zod](https://zod.dev) holds the rules: what a field accepts, and the message when it doesn't.
