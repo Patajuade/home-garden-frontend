@@ -1,16 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useLayoutEffect, useRef, useState } from "react";
-import { Button } from "@/components/button";
-import { Dialog } from "@/components/dialog";
+import { useRef, useTransition } from "react";
 import { QueryStatus } from "@/components/query-status";
-import { useDeleteGarden } from "@/features/gardens/api/delete-garden";
 import { useGarden } from "@/features/gardens/api/get-gardens";
+import { DeleteGarden } from "@/features/gardens/components/delete-garden";
 import { EditGarden } from "@/features/gardens/components/edit-garden";
 import { GardenDetails } from "@/features/gardens/components/garden-details";
 import { GardenNotFound } from "@/features/gardens/components/garden-not-found";
-import { getDeletionWarning } from "@/features/gardens/rules/deletion";
 import { usePlants } from "@/features/plants/api/get-plants";
 import { AddPlant } from "@/features/plants/components/add-plant";
 import { PlantList } from "@/features/plants/components/plant-list";
@@ -18,23 +15,13 @@ import { paths } from "@/lib/paths";
 
 export function GardenScreen({ gardenId }: { gardenId: number }) {
   const router = useRouter();
-  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [isLeaving, startLeaving] = useTransition();
   const plantsTitle = useRef<HTMLHeadingElement>(null);
   const garden = useGarden(gardenId);
   const plants = usePlants(gardenId);
-  const deletion = useDeleteGarden();
-  const { reset: resetDeletion } = deletion;
-  const isLeaving = deletion.isPending || deletion.isSuccess;
 
-  useLayoutEffect(() => () => resetDeletion(), [resetDeletion]);
-
-  function askToDelete() {
-    resetDeletion();
-    setIsDeleteOpen(true);
-  }
-
-  function deleteGarden() {
-    deletion.mutate(gardenId, { onSuccess: () => router.push(paths.gardens) });
+  function leave() {
+    startLeaving(() => router.push(paths.gardens));
   }
 
   return (
@@ -49,21 +36,11 @@ export function GardenScreen({ gardenId }: { gardenId: number }) {
               {plants.data && (
                 <>
                   <EditGarden garden={garden.data} plants={plants.data} />
-                  <Button type="button" kind="danger" onClick={askToDelete}>
-                    Delete garden
-                  </Button>
-                  {isDeleteOpen && (
-                    <Dialog
-                      title={`Delete “${garden.data.gardenName}”?`}
-                      kind="delete"
-                      mutation={deletion}
-                      errorMessage="We couldn't delete this garden. Please try again."
-                      onSubmit={deleteGarden}
-                      onClose={() => setIsDeleteOpen(false)}
-                    >
-                      <p>{getDeletionWarning(plants.data.length)}</p>
-                    </Dialog>
-                  )}
+                  <DeleteGarden
+                    garden={garden.data}
+                    plants={plants.data}
+                    onDeleted={leave}
+                  />
                 </>
               )}
             </div>
