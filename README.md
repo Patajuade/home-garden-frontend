@@ -192,7 +192,7 @@ The rule is in plain functions, without React or the network. I wrote its tests 
 
 - The rule exists in two places. If it changes in the API, it has to change here too.
 - The app only knows what it has loaded. If someone adds a plant on another device while a garden shrinks, the garden can end up too small. Only the API could prevent that.
-- For a computer, 0.1 + 0.2 is 0.30000000000000004. The API doesn't round, so it refuses these two plants in 0.3 m². The app rounds to the nearest square millimetre and accepts them. It then sends the area that is really left for the computer, 0.19999999999999998 instead of 0.2, and still shows 0.2 m². In rare cases the API can refuse even that number. The form then asks for a slightly smaller area.
+- For a computer, 0.1 + 0.2 is 0.30000000000000004. The app rounds to the nearest square millimetre, so it accepts these two plants in 0.3 m². The API doesn't round, and refuses them. The form then says so, and asks for a slightly smaller area. The app could send 0.19999999999999998 instead of 0.2, but I don't want to change what people typed. The real fix is to round in the API.
 
 ### 6. React Hook Form and Zod
 
