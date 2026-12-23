@@ -169,6 +169,30 @@ test.describe("logging in", () => {
     ).toBeVisible();
   });
 
+  test("sends the form once when people click several times", async ({
+    page,
+  }) => {
+    let requests = 0;
+    let letThrough = () => {};
+    const wait = new Promise<void>((resolve) => (letThrough = resolve));
+    await page.route("/api/login", async (route) => {
+      requests += 1;
+      await wait;
+      await route.continue();
+    });
+    await page.goto("/login");
+    await fillIn(page, await existingAccount());
+    await page.getByRole("button", { name: "Log in" }).click({ clickCount: 3 });
+    await password(page).press("Enter");
+    await expect(
+      page.getByRole("button", { name: "Logging in…" }),
+    ).toBeDisabled();
+    letThrough();
+
+    await expectMyGardens(page);
+    expect(requests).toBe(1);
+  });
+
   test("forgets what people typed when they leave", async ({ page }) => {
     await page.goto("/login");
     await fillIn(page, newAccount());
