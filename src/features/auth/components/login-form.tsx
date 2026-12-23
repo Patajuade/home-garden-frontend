@@ -8,6 +8,7 @@ import { Field } from "@/components/field";
 import { Message } from "@/components/message";
 import { logIn } from "@/features/auth/api/log-in";
 import { loginSchema } from "@/features/auth/rules/account";
+import { paths } from "@/lib/paths";
 import { RequestError } from "@/lib/send";
 import type { LoginRequest } from "@/types/api";
 
@@ -23,7 +24,7 @@ export function LoginForm() {
   async function onSubmit(values: LoginRequest) {
     try {
       await logIn(values);
-      window.location.replace("/");
+      window.location.replace(paths.gardens);
     } catch (error) {
       const isWrong = error instanceof RequestError && error.status === 401;
       setError("root", {

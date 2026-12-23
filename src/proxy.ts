@@ -1,8 +1,9 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { isFromThisSite } from "@/lib/is-from-this-site";
+import { paths } from "@/lib/paths";
 import { SESSION_COOKIE } from "@/lib/session";
 
-const LOGGED_OUT_PAGES = ["/login", "/register"];
+const LOGGED_OUT_PAGES = [paths.login, paths.register];
 
 export function proxy(request: NextRequest) {
   const { method, headers, nextUrl, cookies } = request;
@@ -16,10 +17,10 @@ export function proxy(request: NextRequest) {
   const isLoggedIn = cookies.has(SESSION_COOKIE);
   const isLoggedOutPage = LOGGED_OUT_PAGES.includes(nextUrl.pathname);
   if (!isLoggedIn && !isLoggedOutPage) {
-    return NextResponse.redirect(new URL("/login", request.url));
+    return NextResponse.redirect(new URL(paths.login, request.url));
   }
   if (isLoggedIn && isLoggedOutPage) {
-    return NextResponse.redirect(new URL("/", request.url));
+    return NextResponse.redirect(new URL(paths.gardens, request.url));
   }
 
   const response = NextResponse.next();
