@@ -1,19 +1,15 @@
-import Link from "next/link";
-
-const base =
-  "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl px-4 font-medium aria-disabled:cursor-wait";
+import { ComponentProps, MouseEvent } from "react";
 
 const styles = {
-  main: `${base} bg-green-800 text-white hover:bg-green-900`,
-  secondary: `${base} border border-stone-500 bg-white text-stone-900 hover:bg-stone-100`,
-  danger: `${base} border border-red-700 bg-white text-red-700 hover:bg-red-50`,
-  dangerMain: `${base} bg-red-700 text-white hover:bg-red-800`,
+  main: "bg-green-800 text-white hover:bg-green-900",
+  secondary:
+    "border border-stone-500 bg-white text-stone-900 hover:bg-stone-100",
+  danger: "border border-red-700 bg-white text-red-700 hover:bg-red-50",
+  dangerMain: "bg-red-700 text-white hover:bg-red-800",
 };
 
-type Kind = keyof typeof styles;
-
-type ButtonProps = React.ComponentProps<"button"> & {
-  kind?: Kind;
+type ButtonProps = ComponentProps<"button"> & {
+  kind?: keyof typeof styles;
   busy?: boolean;
 };
 
@@ -23,21 +19,17 @@ export function Button({
   onClick,
   ...props
 }: ButtonProps) {
-  const handleClick: typeof onClick = (event) => {
+  function handleClick(event: MouseEvent<HTMLButtonElement>) {
     if (busy) event.preventDefault();
     else onClick?.(event);
-  };
+  }
 
   return (
     <button
       {...props}
       aria-disabled={busy}
       onClick={handleClick}
-      className={styles[kind]}
+      className={`inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl px-4 font-medium aria-disabled:cursor-wait ${styles[kind]}`}
     />
   );
-}
-
-export function ButtonLink(props: React.ComponentProps<typeof Link>) {
-  return <Link {...props} className={styles.main} />;
 }
