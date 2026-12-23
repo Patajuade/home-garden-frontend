@@ -12,9 +12,13 @@ const columns = [
   "Target humidity",
 ];
 
-type PlantTableProps = { plants: Plant[]; onDelete: (plant: Plant) => void };
+type PlantTableProps = {
+  plants: Plant[];
+  onEdit: (plant: Plant) => void;
+  onDelete: (plant: Plant) => void;
+};
 
-export function PlantTable({ plants, onDelete }: PlantTableProps) {
+export function PlantTable({ plants, onEdit, onDelete }: PlantTableProps) {
   return (
     <table className="w-full text-left">
       <caption className="sr-only">Plants in this garden</caption>
@@ -50,7 +54,7 @@ export function PlantTable({ plants, onDelete }: PlantTableProps) {
               </span>
             </td>
             <td className="px-4 py-3">
-              <PlantActions plant={plant} onDelete={onDelete} />
+              <PlantActions plant={plant} onEdit={onEdit} onDelete={onDelete} />
             </td>
           </tr>
         ))}

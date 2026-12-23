@@ -1,5 +1,4 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useLayoutEffect } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/button";
 import { Field } from "@/components/field";
@@ -19,8 +18,8 @@ type PlantFormProps = {
   garden: Garden;
   plants: Plant[];
   plant?: Plant;
-  onSaved: (plant: Plant) => void;
-  cancel: React.ReactNode;
+  onSaved: () => void;
+  onCancel: () => void;
 };
 
 export function PlantForm({
@@ -28,18 +27,16 @@ export function PlantForm({
   plants,
   plant,
   onSaved,
-  cancel,
+  onCancel,
 }: PlantFormProps) {
   const { gardenId, totalSurfaceArea } = garden;
   const areaLeft = getAreaLeft(totalSurfaceArea, plants, plant?.plantId);
-  const { register, handleSubmit, reset, formState } = useForm({
+  const { register, handleSubmit, formState } = useForm({
     resolver: zodResolver(createPlantSchema(areaLeft)),
-    values: plant && getTypedPlant(plant),
-    resetOptions: { keepDirtyValues: true },
+    defaultValues: plant && getTypedPlant(plant),
   });
   const { errors } = formState;
   const save = useSavePlant(gardenId, plant?.plantId);
-  const { reset: resetSave } = save;
   const isBusy = save.isPending || save.isSuccess;
   const buttonLabel = isBusy ? "Saving…" : "Save";
   const isRefused =
@@ -47,14 +44,6 @@ export function PlantForm({
   const failure = isRefused
     ? "The service refused this plant. Try a slightly smaller area."
     : "We couldn't save this plant. Please try again.";
-
-  useLayoutEffect(
-    () => () => {
-      reset(undefined, { keepDirtyValues: false });
-      resetSave();
-    },
-    [reset, resetSave],
-  );
 
   function onSubmit(values: Omit<CreatePlant, "gardenId">) {
     save.mutate({ ...values, gardenId }, { onSuccess: onSaved });
@@ -113,7 +102,9 @@ export function PlantForm({
         <Button type="submit" busy={isBusy}>
           {buttonLabel}
         </Button>
-        {cancel}
+        <Button type="button" kind="secondary" onClick={onCancel}>
+          Cancel
+        </Button>
       </div>
     </form>
   );

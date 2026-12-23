@@ -1,5 +1,4 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useLayoutEffect } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/button";
 import { Field, TextAreaField } from "@/components/field";
@@ -15,36 +14,26 @@ type GardenFormProps = {
   garden?: Garden;
   plants?: Plant[];
   onSaved: (garden: Garden) => void;
-  cancel: React.ReactNode;
+  onCancel: () => void;
 };
 
 export function GardenForm({
   garden,
   plants = [],
   onSaved,
-  cancel,
+  onCancel,
 }: GardenFormProps) {
-  const { register, handleSubmit, reset, formState } = useForm({
+  const { register, handleSubmit, formState } = useForm({
     resolver: zodResolver(createGardenSchema(plants)),
-    values: garden && getTypedGarden(garden),
-    resetOptions: { keepDirtyValues: true },
+    defaultValues: garden && getTypedGarden(garden),
   });
   const { errors } = formState;
   const save = useSaveGarden(garden?.gardenId);
-  const { reset: resetSave } = save;
   const isBusy = save.isPending || save.isSuccess;
   const buttonLabel = isBusy ? "Saving…" : "Save";
 
   const optional = (
     <span className="font-normal text-stone-600">(optional)</span>
-  );
-
-  useLayoutEffect(
-    () => () => {
-      reset(undefined, { keepDirtyValues: false });
-      resetSave();
-    },
-    [reset, resetSave],
   );
 
   function onSubmit(values: CreateGarden) {
@@ -107,7 +96,9 @@ export function GardenForm({
         <Button type="submit" busy={isBusy}>
           {buttonLabel}
         </Button>
-        {cancel}
+        <Button type="button" kind="secondary" onClick={onCancel}>
+          Cancel
+        </Button>
       </div>
     </form>
   );

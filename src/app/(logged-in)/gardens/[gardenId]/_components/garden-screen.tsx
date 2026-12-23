@@ -1,12 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useLayoutEffect, useRef } from "react";
-import { Button, ButtonLink } from "@/components/button";
+import { useLayoutEffect, useRef, useState } from "react";
+import { Button } from "@/components/button";
 import { DeleteDialog } from "@/components/delete-dialog";
 import { QueryStatus } from "@/components/query-status";
 import { useDeleteGarden } from "@/features/gardens/api/delete-garden";
 import { useGarden } from "@/features/gardens/api/get-gardens";
+import { EditGarden } from "@/features/gardens/components/edit-garden";
 import { GardenDetails } from "@/features/gardens/components/garden-details";
 import { GardenNotFound } from "@/features/gardens/components/garden-not-found";
 import { getDeletionWarning } from "@/features/gardens/rules/deletion";
@@ -17,7 +18,7 @@ import { paths } from "@/lib/paths";
 
 export function GardenScreen({ gardenId }: { gardenId: number }) {
   const router = useRouter();
-  const dialog = useRef<HTMLDialogElement>(null);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const plantsTitle = useRef<HTMLHeadingElement>(null);
   const garden = useGarden(gardenId);
   const plants = usePlants(gardenId);
@@ -29,7 +30,7 @@ export function GardenScreen({ gardenId }: { gardenId: number }) {
 
   function askToDelete() {
     resetDeletion();
-    dialog.current?.showModal();
+    setIsDeleteOpen(true);
   }
 
   function deleteGarden() {
@@ -44,13 +45,25 @@ export function GardenScreen({ gardenId }: { gardenId: number }) {
         <>
           <div className="gap-6 lg:flex lg:items-end lg:justify-between">
             <GardenDetails garden={garden.data} />
-            <div className="mt-4 flex shrink-0 gap-3">
-              <ButtonLink kind="secondary" href={paths.editGarden(gardenId)}>
-                Edit garden
-              </ButtonLink>
-              <Button type="button" kind="danger" onClick={askToDelete}>
-                Delete garden
-              </Button>
+            <div className="mt-4 flex min-h-11 shrink-0 gap-3">
+              {plants.data && (
+                <>
+                  <EditGarden garden={garden.data} plants={plants.data} />
+                  <Button type="button" kind="danger" onClick={askToDelete}>
+                    Delete garden
+                  </Button>
+                  {isDeleteOpen && (
+                    <DeleteDialog
+                      name={garden.data.gardenName}
+                      warning={getDeletionWarning(plants.data.length)}
+                      errorMessage="We couldn't delete this garden. Please try again."
+                      deletion={deletion}
+                      onConfirm={deleteGarden}
+                      onClose={() => setIsDeleteOpen(false)}
+                    />
+                  )}
+                </>
+              )}
             </div>
           </div>
           <div className="mt-8 mb-3 flex min-h-11 items-center justify-between gap-3">
@@ -68,19 +81,11 @@ export function GardenScreen({ gardenId }: { gardenId: number }) {
           <QueryStatus query={plants} name="the plants" />
           {plants.data && (
             <PlantList
-              gardenId={gardenId}
+              garden={garden.data}
               plants={plants.data}
               onDeleted={() => plantsTitle.current?.focus()}
             />
           )}
-          <DeleteDialog
-            ref={dialog}
-            name={garden.data.gardenName}
-            warning={getDeletionWarning(plants.data?.length)}
-            errorMessage="We couldn't delete this garden. Please try again."
-            deletion={deletion}
-            onConfirm={deleteGarden}
-          />
         </>
       )}
     </>

@@ -1,19 +1,23 @@
-import { Button, ButtonLink } from "@/components/button";
-import { paths } from "@/lib/paths";
+import { Button } from "@/components/button";
 import type { Plant } from "@/types/api";
 
-type PlantActionsProps = { plant: Plant; onDelete: (plant: Plant) => void };
+type PlantActionsProps = {
+  plant: Plant;
+  onEdit: (plant: Plant) => void;
+  onDelete: (plant: Plant) => void;
+};
 
-export function PlantActions({ plant, onDelete }: PlantActionsProps) {
+export function PlantActions({ plant, onEdit, onDelete }: PlantActionsProps) {
   return (
     <div className="flex gap-2">
-      <ButtonLink
+      <Button
+        type="button"
         kind="secondary"
-        href={paths.editPlant(plant.gardenId, plant.plantId)}
         aria-label={`Edit ${plant.plantName}`}
+        onClick={() => onEdit(plant)}
       >
         Edit
-      </ButtonLink>
+      </Button>
       <Button
         type="button"
         kind="danger"

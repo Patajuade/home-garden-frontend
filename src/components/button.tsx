@@ -38,8 +38,6 @@ export function Button({
   );
 }
 
-type ButtonLinkProps = React.ComponentProps<typeof Link> & { kind?: Kind };
-
-export function ButtonLink({ kind = "main", ...props }: ButtonLinkProps) {
-  return <Link {...props} className={styles[kind]} />;
+export function ButtonLink(props: React.ComponentProps<typeof Link>) {
+  return <Link {...props} className={styles.main} />;
 }

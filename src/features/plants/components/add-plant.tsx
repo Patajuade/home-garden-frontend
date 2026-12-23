@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useState } from "react";
 import { Button } from "@/components/button";
 import { Dialog } from "@/components/dialog";
 import { PlantForm } from "@/features/plants/components/plant-form";
@@ -7,29 +7,27 @@ import type { Garden, Plant } from "@/types/api";
 type AddPlantProps = { garden: Garden; plants: Plant[] };
 
 export function AddPlant({ garden, plants }: AddPlantProps) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const [isOpen, setIsOpen] = useState(false);
+
+  function close() {
+    setIsOpen(false);
+  }
 
   return (
     <>
-      <Button type="button" onClick={() => dialog.current?.showModal()}>
+      <Button type="button" onClick={() => setIsOpen(true)}>
         Add a plant
       </Button>
-      <Dialog ref={dialog} title="Add a plant">
-        <PlantForm
-          garden={garden}
-          plants={plants}
-          onSaved={() => dialog.current?.close()}
-          cancel={
-            <Button
-              type="button"
-              kind="secondary"
-              onClick={() => dialog.current?.close()}
-            >
-              Cancel
-            </Button>
-          }
-        />
-      </Dialog>
+      {isOpen && (
+        <Dialog title="Add a plant" onClose={close}>
+          <PlantForm
+            garden={garden}
+            plants={plants}
+            onSaved={close}
+            onCancel={close}
+          />
+        </Dialog>
+      )}
     </>
   );
 }

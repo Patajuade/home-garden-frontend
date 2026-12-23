@@ -4,9 +4,13 @@ import { formatDate, plantTypes } from "@/features/plants/rules/plant";
 import { formatArea } from "@/lib/area";
 import type { Plant } from "@/types/api";
 
-type PlantCardProps = { plant: Plant; onDelete: (plant: Plant) => void };
+type PlantCardProps = {
+  plant: Plant;
+  onEdit: (plant: Plant) => void;
+  onDelete: (plant: Plant) => void;
+};
 
-export function PlantCard({ plant, onDelete }: PlantCardProps) {
+export function PlantCard({ plant, onEdit, onDelete }: PlantCardProps) {
   return (
     <li className="flex flex-col rounded-2xl bg-white p-4">
       <div className="flex items-start justify-between gap-3">
@@ -25,7 +29,7 @@ export function PlantCard({ plant, onDelete }: PlantCardProps) {
       </p>
       <p className="mb-3">Planted {formatDate(plant.plantationDate)}</p>
       <div className="mt-auto">
-        <PlantActions plant={plant} onDelete={onDelete} />
+        <PlantActions plant={plant} onEdit={onEdit} onDelete={onDelete} />
       </div>
     </li>
   );

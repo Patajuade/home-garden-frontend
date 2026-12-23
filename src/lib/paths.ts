@@ -4,9 +4,6 @@ export const paths = {
   loginAfterRegister: "/login?account=ready",
   register: "/register",
   garden: (gardenId: number) => `/gardens/${gardenId}`,
-  editGarden: (gardenId: number) => `/gardens/${gardenId}/edit`,
-  editPlant: (gardenId: number, plantId: number) =>
-    `/gardens/${gardenId}/plants/${plantId}/edit`,
   api: {
     login: "/api/login",
     logout: "/api/logout",

@@ -18,11 +18,3 @@ export function plantsQuery(gardenId: number) {
 export function usePlants(gardenId: number) {
   return useQuery(plantsQuery(gardenId));
 }
-
-export function usePlant(gardenId: number, plantId: number) {
-  return useQuery({
-    ...plantsQuery(gardenId),
-    select: (plants) =>
-      plants.find((plant) => plant.plantId === plantId) ?? null,
-  });
-}
