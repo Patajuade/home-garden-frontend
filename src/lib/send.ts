@@ -4,11 +4,16 @@ export class RequestError extends Error {
   }
 }
 
-export async function send(path: string, data: object) {
-  const answer = await fetch(path, {
+export async function request(path: string, options?: RequestInit) {
+  const answer = await fetch(path, options);
+  if (!answer.ok) throw new RequestError(answer.status);
+  return answer;
+}
+
+export function send(path: string, data: object) {
+  return request(path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
   });
-  if (!answer.ok) throw new RequestError(answer.status);
 }
