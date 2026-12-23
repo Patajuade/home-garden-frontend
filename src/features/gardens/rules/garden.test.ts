@@ -1,9 +1,10 @@
 import {
   createGardenSchema,
+  formatCoordinates,
+  getDeletionWarning,
   getTypedGarden,
 } from "@/features/gardens/rules/garden";
-
-const gardenSchema = createGardenSchema([]);
+import type { PlantArea } from "@/lib/area";
 
 const typed = {
   gardenName: "Back garden",
@@ -13,13 +14,14 @@ const typed = {
   longitude: "",
 };
 
-const mistakes = (changes: Partial<typeof typed>) => {
-  const { error } = gardenSchema.safeParse({ ...typed, ...changes });
+const mistakes = (changes: object, plants: PlantArea[] = []) => {
+  const values = { ...typed, ...changes };
+  const { error } = createGardenSchema(plants).safeParse(values);
   return error?.issues.map(({ path, message }) => `${path}: ${message}`) ?? [];
 };
 
 test("needs a name and a total area, and nothing else", () => {
-  expect(gardenSchema.parse(typed)).toEqual({
+  expect(createGardenSchema([]).parse(typed)).toEqual({
     gardenName: "Back garden",
     totalSurfaceArea: 40,
     locationDescription: null,
@@ -29,7 +31,7 @@ test("needs a name and a total area, and nothing else", () => {
 });
 
 test("turns what people type into the values of the API", () => {
-  const garden = gardenSchema.parse({
+  const garden = createGardenSchema([]).parse({
     gardenName: " Grandma's plot ",
     totalSurfaceArea: "2,5",
     locationDescription: " Next to the station ",
@@ -85,20 +87,29 @@ test.each([
   ]);
 });
 
-test("can't be smaller than what its plants use", () => {
-  const schema = createGardenSchema([{ surfaceAreaRequired: 38 }]);
+test("refuses an area smaller than its plants use", () => {
+  const plants = [{ surfaceAreaRequired: 38 }];
 
-  expect(schema.safeParse({ ...typed, totalSurfaceArea: "38" }).success).toBe(
-    true,
-  );
-  expect(
-    schema.safeParse({ ...typed, totalSurfaceArea: "37" }).error?.issues,
-  ).toMatchObject([
-    {
-      path: ["totalSurfaceArea"],
-      message: "The plants in this garden already use 38\u00a0m².",
-    },
+  expect(mistakes({ totalSurfaceArea: "38" }, plants)).toEqual([]);
+  expect(mistakes({ totalSurfaceArea: "37" }, plants)).toEqual([
+    "totalSurfaceArea: The plants in this garden already use 38\u00a0m².",
   ]);
+});
+
+test.each([
+  [51.4779, -0.0015, "51.4779, -0.0015"],
+  [0, 0, "0, 0"],
+  [null, null, null],
+])("shows the coordinates %s and %s as %s", (latitude, longitude, expected) => {
+  expect(formatCoordinates({ latitude, longitude })).toBe(expected);
+});
+
+test.each([
+  [0, "This can't be undone."],
+  [1, "Its plant will be deleted too. This can't be undone."],
+  [3, "Its 3 plants will be deleted too. This can't be undone."],
+])("deleting a garden with %s plants", (plantCount, warning) => {
+  expect(getDeletionWarning(plantCount)).toBe(warning);
 });
 
 test.each([
@@ -108,5 +119,5 @@ test.each([
   const values = { gardenName: "Balcony", totalSurfaceArea: 2.5, ...location };
   const garden = { ...values, gardenId: 1, createdAt: "", updatedAt: "" };
 
-  expect(gardenSchema.parse(getTypedGarden(garden))).toEqual(values);
+  expect(createGardenSchema([]).parse(getTypedGarden(garden))).toEqual(values);
 });

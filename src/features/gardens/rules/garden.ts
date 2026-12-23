@@ -1,23 +1,24 @@
 import * as z from "zod";
 import { getAreaMistake } from "@/features/gardens/rules/area";
+import type { PlantArea } from "@/lib/area";
 import { parseNumber } from "@/lib/parse-number";
-import { typedArea, typedName } from "@/lib/typed-values";
-import type { Garden, Plant } from "@/types/api";
+import {
+  numberBetween,
+  typedArea,
+  typedName,
+  typedText,
+} from "@/lib/typed-values";
+import type { Garden } from "@/types/api";
 
 const locationMessage =
   "Fill in both the latitude and the longitude, or neither";
 
-const coordinate = (limit: number) => {
-  const message = `Enter a number from -${limit} to ${limit}`;
+function typedCoordinate(limit: number) {
   return z
     .string()
     .transform((text) => (text.trim() === "" ? null : parseNumber(text)))
-    .pipe(
-      z.number(message).min(-limit, message).max(limit, message).nullable(),
-    );
-};
-
-type PlantArea = Pick<Plant, "surfaceAreaRequired">;
+    .pipe(numberBetween(-limit, limit).nullable());
+}
 
 export function createGardenSchema(plants: PlantArea[]) {
   return z
@@ -27,28 +28,34 @@ export function createGardenSchema(plants: PlantArea[]) {
         (area) => !getAreaMistake(area, plants),
         { error: ({ input }) => getAreaMistake(Number(input), plants) },
       ),
-      locationDescription: z
-        .string()
-        .trim()
-        .max(200, "Use 200 characters or fewer")
-        .transform((text) => text || null),
-      latitude: coordinate(90),
-      longitude: coordinate(180),
+      locationDescription: typedText(200).transform((text) => text || null),
+      latitude: typedCoordinate(90),
+      longitude: typedCoordinate(180),
     })
     .refine(
       ({ latitude, longitude }) => latitude !== null || longitude === null,
-      {
-        path: ["latitude"],
-        message: locationMessage,
-      },
+      { path: ["latitude"], error: locationMessage },
     )
     .refine(
       ({ latitude, longitude }) => longitude !== null || latitude === null,
-      {
-        path: ["longitude"],
-        message: locationMessage,
-      },
+      { path: ["longitude"], error: locationMessage },
     );
+}
+
+export function formatCoordinates({
+  latitude,
+  longitude,
+}: Pick<Garden, "latitude" | "longitude">) {
+  if (latitude === null || longitude === null) return null;
+  return `${latitude}, ${longitude}`;
+}
+
+export function getDeletionWarning(plantCount: number) {
+  if (plantCount === 0) return "This can't be undone.";
+  if (plantCount === 1) {
+    return "Its plant will be deleted too. This can't be undone.";
+  }
+  return `Its ${plantCount} plants will be deleted too. This can't be undone.`;
 }
 
 export function getTypedGarden(garden: Garden) {
