@@ -5,21 +5,28 @@ import {
   failNext,
   newAccount,
 } from "./fake-api-client";
-import { email, fillIn, logIn, message, password } from "./log-in";
+import {
+  button,
+  email,
+  field,
+  fillInAccount,
+  hold,
+  logIn,
+  message,
+  password,
+  title,
+} from "./helpers";
 
-const confirmPassword = (page: Page) =>
-  page.getByRole("textbox", { name: "Confirm password" });
+const confirmPassword = (page: Page) => field(page, "Confirm password");
 
 async function fillInNew(page: Page, account: Account) {
-  await fillIn(page, account);
+  await fillInAccount(page, account);
   await confirmPassword(page).fill(account.password);
 }
 
 async function expectMyGardens(page: Page) {
   await expect(page).toHaveTitle("My gardens - Home Garden");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "My gardens",
-  );
+  await expect(title(page)).toHaveText("My gardens");
 }
 
 test.describe("creating an account", () => {
@@ -28,7 +35,7 @@ test.describe("creating an account", () => {
     await page.getByRole("link", { name: "Create an account" }).click();
     await expect(page).toHaveTitle("Create an account - Home Garden");
     await fillInNew(page, newAccount());
-    await page.getByRole("button", { name: "Create account" }).click();
+    await button(page, "Create account").click();
 
     await expectMyGardens(page);
   });
@@ -38,7 +45,7 @@ test.describe("creating an account", () => {
   }) => {
     await page.goto("/register");
     await fillInNew(page, await existingAccount());
-    await page.getByRole("button", { name: "Create account" }).click();
+    await button(page, "Create account").click();
 
     await expect(email(page)).toHaveAccessibleDescription(
       "This email address already has an account. Log in",
@@ -53,8 +60,7 @@ test.describe("creating an account", () => {
     await failNext("POST /auth/register", account);
     await page.goto("/register");
     await fillInNew(page, account);
-    const button = page.getByRole("button", { name: "Create account" });
-    await button.click();
+    await button(page, "Create account").click();
 
     await expect(
       message(page, "We couldn't create your account. Please try again."),
@@ -62,7 +68,7 @@ test.describe("creating an account", () => {
     await expect(email(page)).toHaveValue(account.emailAddress);
     await expect(password(page)).toHaveValue(account.password);
 
-    await button.click();
+    await button(page, "Create account").click();
     await expectMyGardens(page);
   });
 
@@ -73,13 +79,13 @@ test.describe("creating an account", () => {
     await failNext("POST /auth/login", account);
     await page.goto("/register");
     await fillInNew(page, account);
-    await page.getByRole("button", { name: "Create account" }).click();
+    await button(page, "Create account").click();
 
     await expect(page.getByRole("status")).toHaveText(
       "Your account is ready. You can log in now.",
     );
-    await fillIn(page, account);
-    await page.getByRole("button", { name: "Log in" }).click();
+    await fillInAccount(page, account);
+    await button(page, "Log in").click();
     await expectMyGardens(page);
   });
 
@@ -88,7 +94,7 @@ test.describe("creating an account", () => {
     await expect(password(page)).toHaveAccessibleDescription(
       "At least 15 characters. Three or four words work well.",
     );
-    await page.getByRole("button", { name: "Create account" }).click();
+    await button(page, "Create account").click();
 
     await expect(email(page)).toHaveAccessibleDescription(
       "Enter an email address, like name@example.com",
@@ -104,7 +110,7 @@ test.describe("creating an account", () => {
     await page.goto("/register");
     await fillInNew(page, account);
     await password(page).fill("tomatoes like the son");
-    await page.getByRole("button", { name: "Create account" }).click();
+    await button(page, "Create account").click();
 
     await expect(confirmPassword(page)).toHaveAccessibleDescription(
       "The two passwords are different",
@@ -144,9 +150,9 @@ test.describe("logging in", () => {
     context,
   }) => {
     await page.goto("/login");
-    await fillIn(page, newAccount());
+    await fillInAccount(page, newAccount());
     await context.setOffline(true);
-    await page.getByRole("button", { name: "Log in" }).click();
+    await button(page, "Log in").click();
 
     await expect(
       message(page, "We couldn't log you in. Please try again."),
@@ -160,8 +166,8 @@ test.describe("logging in", () => {
     await page.goto("/login");
     await page.getByRole("link", { name: "Home Garden" }).click();
     await page.waitForLoadState("networkidle");
-    await fillIn(page, account);
-    await page.getByRole("button", { name: "Log in" }).click();
+    await fillInAccount(page, account);
+    await button(page, "Log in").click();
 
     await expectMyGardens(page);
   });
@@ -169,34 +175,25 @@ test.describe("logging in", () => {
   test("sends the form once when people click several times", async ({
     page,
   }) => {
-    let requests = 0;
-    let letThrough = () => {};
-    const wait = new Promise<void>((resolve) => (letThrough = resolve));
-    await page.route("/api/login", async (route) => {
-      requests += 1;
-      await wait;
-      await route.continue();
-    });
+    const sent: string[] = [];
+    page.on("request", (request) => sent.push(request.url()));
+    const letThrough = await hold(page, "/api/login");
     await page.goto("/login");
-    await fillIn(page, await existingAccount());
-    await page.getByRole("button", { name: "Log in" }).click({ clickCount: 3 });
+    await fillInAccount(page, await existingAccount());
+    await button(page, "Log in").click({ clickCount: 3 });
     await password(page).press("Enter");
-    await expect(
-      page.getByRole("button", { name: "Logging in…" }),
-    ).toBeDisabled();
+    await expect(button(page, "Logging in…")).toBeDisabled();
     letThrough();
 
     await expectMyGardens(page);
-    expect(requests).toBe(1);
+    expect(sent.filter((url) => url.endsWith("/api/login"))).toHaveLength(1);
   });
 
   test("forgets what people typed when they leave", async ({ page }) => {
     await page.goto("/login");
-    await fillIn(page, newAccount());
+    await fillInAccount(page, newAccount());
     await page.getByRole("link", { name: "Create an account" }).click();
-    await expect(
-      page.getByRole("heading", { name: "Create an account" }),
-    ).toBeVisible();
+    await expect(title(page)).toHaveText("Create an account");
 
     const values = await page
       .locator("input")
@@ -237,7 +234,7 @@ test.describe("the session", () => {
 
   test("ends when people log out", async ({ page, context }) => {
     await logIn(page, await existingAccount());
-    await page.getByRole("button", { name: "Log out" }).click();
+    await button(page, "Log out").click();
 
     await expect(page).toHaveURL("/login");
     expect(await context.cookies()).toEqual([]);

@@ -2,11 +2,11 @@ import { randomUUID } from "node:crypto";
 
 const FAKE_API = "http://127.0.0.1:3003";
 
-async function post(path: string, body: string, token?: string) {
+async function post(path: string, body: string, headers?: HeadersInit) {
   const answer = await fetch(FAKE_API + path, {
     method: "POST",
     body,
-    headers: { Authorization: `Bearer ${token}` },
+    headers,
   });
   if (!answer.ok) throw new Error(`The fake API answered ${answer.status}`);
   return answer.json();
@@ -34,8 +34,8 @@ export async function accountWithGarden(
 ) {
   const account = await existingAccount();
   const garden = { gardenName, totalSurfaceArea: totalArea };
-  const token = `token of ${account.emailAddress}`;
-  const { gardenId } = await post("/gardens", JSON.stringify(garden), token);
+  const headers = { Authorization: `Bearer token of ${account.emailAddress}` };
+  const { gardenId } = await post("/gardens", JSON.stringify(garden), headers);
   for (const plant of plants) {
     const others = {
       gardenId,
@@ -44,7 +44,7 @@ export async function accountWithGarden(
       plantationDate: "2026-05-12T00:00:00Z",
       idealHumidityLevel: 60,
     };
-    await post("/plants", JSON.stringify({ ...others, ...plant }), token);
+    await post("/plants", JSON.stringify({ ...others, ...plant }), headers);
   }
   return account;
 }

@@ -1,26 +1,20 @@
 import { expect, type Page, test } from "@playwright/test";
 import {
-  type Account,
   accountWithGarden,
   existingAccount,
   failNext,
 } from "./fake-api-client";
-import { logIn, message } from "./log-in";
-
-const field = (page: Page, name: string) => page.getByRole("textbox", { name });
-const date = (page: Page) => page.getByLabel("Plantation date");
-const button = (page: Page, name: string) => page.getByRole("button", { name });
-const save = (page: Page) => button(page, "Save");
-const dialog = (page: Page) =>
-  page.getByRole("dialog", { includeHidden: true });
-const plant = (page: Page, name: string) =>
-  page.getByRole("row").filter({ hasText: name });
-
-async function openGarden(page: Page, account: Account) {
-  await logIn(page, account);
-  await page.getByRole("link", { name: "Balcony" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Balcony");
-}
+import {
+  button,
+  date,
+  dialog,
+  field,
+  logIn,
+  message,
+  openGarden,
+  plant,
+  title,
+} from "./helpers";
 
 async function openForm(page: Page) {
   await button(page, "Add a plant").click();
@@ -42,7 +36,7 @@ test.describe("the plants of a garden", () => {
     await expect(page.getByText("No plants yet.")).toBeVisible();
     await openForm(page);
     await fillIn(page, "Pumpkin", "2,5");
-    await save(page).click();
+    await button(page, "Save").click();
 
     await expect(dialog(page)).toHaveCount(0);
     await expect(button(page, "Add a plant")).toBeFocused();
@@ -50,7 +44,7 @@ test.describe("the plants of a garden", () => {
       "Cucurbita maxima",
       "Vegetable",
       "20 May 2026",
-      "2.5\u00a0m²",
+      "2.5 m²",
       "70%",
       "EditDelete",
     ]);
@@ -72,7 +66,7 @@ test.describe("the plants of a garden", () => {
     await openGarden(page, await accountWithGarden("Balcony"));
     await openForm(page);
     await fillIn(page, "Pumpkin", "2");
-    await save(page).click();
+    await button(page, "Save").click();
 
     const card = page.getByRole("listitem").filter({ hasText: "Pumpkin" });
     await expect(card).toContainText("Cucurbita maxima");
@@ -91,7 +85,7 @@ test.describe("the plants of a garden", () => {
     await expect(message(page, "We couldn't load the plants.")).toBeVisible({
       timeout: 15_000,
     });
-    await page.getByRole("button", { name: "Try again" }).click();
+    await button(page, "Try again").click();
     await expect(page.getByText("No plants yet.")).toBeVisible();
   });
 
@@ -105,7 +99,7 @@ test.describe("the plants of a garden", () => {
     await context.setOffline(true);
     await page.getByRole("link", { name: "Balcony" }).click();
 
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Balcony");
+    await expect(title(page)).toHaveText("Balcony");
     await expect(message(page, "We couldn't load the plants.")).toBeVisible({
       timeout: 15_000,
     });
@@ -116,15 +110,13 @@ test.describe("the plants of a garden", () => {
   test("can't be seen by another account", async ({ page }) => {
     await openGarden(page, await accountWithGarden("Balcony"));
     const address = page.url();
-    await page.getByRole("button", { name: "Log out" }).click();
+    await button(page, "Log out").click();
     await expect(page).toHaveURL("/login");
     await logIn(page, await existingAccount());
     await expect(page.getByText("No gardens yet.")).toBeVisible();
 
     await page.goto(address);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "We can't find this garden",
-    );
+    await expect(title(page)).toHaveText("We can't find this garden");
   });
 });
 
@@ -133,26 +125,26 @@ test.describe("adding a plant", () => {
     await openGarden(page, await accountWithGarden("Balcony", 5));
     await openForm(page);
     await fillIn(page, "Pumpkin", "3");
-    await save(page).click();
+    await button(page, "Save").click();
     await expect(plant(page, "Pumpkin")).toBeVisible();
 
     await openForm(page);
     await fillIn(page, "Tomato", "3");
-    await save(page).click();
+    await button(page, "Save").click();
     await expect(field(page, "Area needed (m²)")).toBeFocused();
     await expect(field(page, "Area needed (m²)")).toHaveAccessibleDescription(
-      "This plant needs 3\u00a0m², but this garden only has 2\u00a0m² left.",
+      "This plant needs 3 m², but this garden only has 2 m² left.",
     );
 
     await field(page, "Area needed (m²)").fill("2");
-    await save(page).click();
+    await button(page, "Save").click();
     await expect(plant(page, "Tomato")).toBeVisible();
   });
 
   test("explains each mistake before it sends anything", async ({ page }) => {
     await openGarden(page, await accountWithGarden("Balcony"));
     await openForm(page);
-    await save(page).click();
+    await button(page, "Save").click();
 
     await expect(field(page, "Name")).toBeFocused();
     await expect(field(page, "Name")).toHaveAccessibleDescription(
@@ -176,7 +168,7 @@ test.describe("adding a plant", () => {
     await openForm(page);
     await failNext("POST /plants", account);
     await fillIn(page, "Pumpkin", "2");
-    await save(page).click();
+    await button(page, "Save").click();
 
     await expect(
       message(page, "We couldn't save this plant. Please try again."),
@@ -185,7 +177,7 @@ test.describe("adding a plant", () => {
     await expect(page.getByRole("radio", { name: "Vegetable" })).toBeChecked();
     await expect(date(page)).toHaveValue("2026-05-20");
 
-    await save(page).click({ clickCount: 3 });
+    await button(page, "Save").click({ clickCount: 3 });
     await expect(plant(page, "Pumpkin")).toHaveCount(1);
     await page.reload();
     await expect(plant(page, "Pumpkin")).toHaveCount(1);
@@ -197,12 +189,12 @@ test.describe("adding a plant", () => {
     await openGarden(page, await accountWithGarden("Balcony", 0.3));
     await openForm(page);
     await fillIn(page, "Basil", "0.1");
-    await save(page).click();
+    await button(page, "Save").click();
     await expect(plant(page, "Basil")).toBeVisible();
 
     await openForm(page);
     await fillIn(page, "Mint", "0.2");
-    await save(page).click();
+    await button(page, "Save").click();
     await expect(
       message(page, "The service refused this plant."),
     ).toBeVisible();
@@ -213,7 +205,7 @@ test.describe("adding a plant", () => {
     await openGarden(page, await accountWithGarden("Balcony"));
     await openForm(page);
     await fillIn(page, "Pumpkin", "100");
-    await save(page).click();
+    await button(page, "Save").click();
     await button(page, "Cancel").click();
     await expect(dialog(page)).toHaveCount(0);
     await openForm(page);

@@ -1,28 +1,22 @@
 import { expect, type Page, test } from "@playwright/test";
-import { type Account, accountWithGarden, failNext } from "./fake-api-client";
-import { logIn, message } from "./log-in";
+import { accountWithGarden, failNext } from "./fake-api-client";
+import {
+  button,
+  date,
+  dialog,
+  field,
+  hold,
+  message,
+  openGarden,
+  plant,
+  title,
+} from "./helpers";
 
 const basil = { plantName: "Basil", surfaceAreaRequired: 1 };
 const mint = { plantName: "Mint", surfaceAreaRequired: 2 };
 
-const field = (page: Page, name: string) => page.getByRole("textbox", { name });
-const button = (page: Page, name: string) =>
-  page.getByRole("button", { name, exact: true });
-const plant = (page: Page, name: string) =>
-  page
-    .getByRole("row")
-    .filter({ has: page.getByRole("rowheader", { name, exact: true }) });
-const dialog = (page: Page) =>
-  page.getByRole("dialog", { includeHidden: true });
 const inDialog = (page: Page, name: string) =>
   dialog(page).getByRole("button", { name });
-const title = (page: Page) => page.getByRole("heading", { level: 1 });
-
-async function openGarden(page: Page, account: Account) {
-  await logIn(page, account);
-  await page.getByRole("link", { name: "Balcony" }).click();
-  await expect(title(page)).toHaveText("Balcony");
-}
 
 async function openGardenForm(page: Page) {
   await button(page, "Edit garden").click();
@@ -122,17 +116,17 @@ test.describe("editing a plant", () => {
     await openPlantForm(page, "Basil");
     await expect(field(page, "Name")).toHaveValue("Basil");
     await expect(page.getByRole("radio", { name: "Vegetable" })).toBeChecked();
-    await expect(page.getByLabel("Plantation date")).toHaveValue("2026-05-12");
+    await expect(date(page)).toHaveValue("2026-05-12");
     await field(page, "Name").fill("Purple basil");
     await page.getByRole("radio", { name: "Flower" }).check();
-    await field(page, "Target humidity").fill("0");
+    await field(page, "Target humidity (0 to 100%)").fill("0");
     await button(page, "Save").click();
 
     await expect(plant(page, "Purple basil").getByRole("cell")).toHaveText([
       "Ocimum basilicum",
       "Flower",
       "12 May 2026",
-      "1\u00a0m²",
+      "1 m²",
       "0%",
       "EditDelete",
     ]);
@@ -270,12 +264,7 @@ test.describe("deleting a plant", () => {
 
   test("can't be cancelled once it is sent", async ({ page }) => {
     await openGarden(page, await accountWithGarden("Balcony", 6, [basil]));
-    let letThrough = () => {};
-    const wait = new Promise<void>((resolve) => (letThrough = resolve));
-    await page.route("/api/plants/*", async (route) => {
-      await wait;
-      await route.continue();
-    });
+    const letThrough = await hold(page, "/api/plants/*");
     await button(page, "Delete Basil").click();
     await inDialog(page, "Delete").click();
     await expect(inDialog(page, "Cancel")).toBeDisabled();
@@ -321,6 +310,18 @@ test.describe("deleting a garden", () => {
     await expect(page.getByText("No gardens yet.")).toBeVisible();
     await page.goBack();
     await expect(title(page)).toHaveText("We can't find this garden");
+  });
+
+  test("never says that the garden is missing on the way", async ({ page }) => {
+    await openGarden(page, await accountWithGarden("Balcony"));
+    const letThrough = await hold(page, "/?_rsc=*");
+    await page.reload();
+    await button(page, "Delete garden").click();
+    await inDialog(page, "Delete").click();
+    await expect(title(page)).toHaveCount(0);
+    letThrough();
+
+    await expect(title(page)).toHaveText("My gardens");
   });
 
   test("can be tried again when it fails", async ({ page }) => {

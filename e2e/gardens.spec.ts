@@ -4,15 +4,10 @@ import {
   existingAccount,
   failNext,
 } from "./fake-api-client";
-import { logIn, message } from "./log-in";
+import { button, dialog, field, hold, logIn, message, title } from "./helpers";
 
-const field = (page: Page, name: string) => page.getByRole("textbox", { name });
 const garden = (page: Page, name: string) =>
   page.getByRole("listitem").filter({ hasText: name });
-const button = (page: Page, name: string) => page.getByRole("button", { name });
-const save = (page: Page) => button(page, "Save");
-const dialog = (page: Page) =>
-  page.getByRole("dialog", { includeHidden: true });
 
 async function openForm(page: Page) {
   const list = page.getByRole("listitem").first();
@@ -57,7 +52,7 @@ test.describe("the list of gardens", () => {
     await expect(message(page, "We couldn't load your gardens.")).toBeVisible({
       timeout: 15_000,
     });
-    await page.getByRole("button", { name: "Try again" }).click();
+    await button(page, "Try again").click();
     await expect(garden(page, "Balcony")).toBeVisible();
   });
 
@@ -66,13 +61,11 @@ test.describe("the list of gardens", () => {
     await page.getByRole("link", { name: "Balcony" }).click();
     await expect(page).toHaveTitle("Garden - Home Garden");
 
-    let requests = 0;
-    await page.route("/api/gardens", () => {
-      requests += 1;
-    });
+    await hold(page, "/api/gardens");
+    const refresh = page.waitForRequest("/api/gardens");
     await page.getByRole("link", { name: "Back to my gardens" }).click();
     await expect(garden(page, "Balcony")).toBeVisible();
-    await expect.poll(() => requests).toBe(1);
+    await refresh;
   });
 
   test("leads to the login page when the session ends", async ({
@@ -98,12 +91,10 @@ test.describe("adding a garden", () => {
     await field(page, "Description").fill("Next to the station");
     await field(page, "Latitude").fill("51.4779");
     await field(page, "Longitude").fill("-0.0015");
-    await save(page).click();
+    await button(page, "Save").click();
 
     await expect(page).toHaveTitle("Garden - Home Garden");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "Grandma's plot",
-    );
+    await expect(title(page)).toHaveText("Grandma's plot");
     await page.getByRole("link", { name: "Back to my gardens" }).click();
     await expect(page.getByRole("listitem")).toHaveCount(2);
     await expect(dialog(page)).toHaveCount(0);
@@ -117,7 +108,7 @@ test.describe("adding a garden", () => {
     await logIn(page, await existingAccount());
     await openForm(page);
     await field(page, "Latitude").fill("51.4779");
-    await save(page).click();
+    await button(page, "Save").click();
 
     await expect(field(page, "Name")).toBeFocused();
     await expect(field(page, "Name")).toHaveAccessibleDescription(
@@ -128,7 +119,7 @@ test.describe("adding a garden", () => {
     );
 
     await fillIn(page, "Balcony");
-    await save(page).click();
+    await button(page, "Save").click();
     await expect(field(page, "Longitude")).toHaveAccessibleDescription(
       "Fill in both the latitude and the longitude, or neither",
     );
@@ -143,7 +134,7 @@ test.describe("adding a garden", () => {
     await openForm(page);
     await failNext("POST /gardens", account);
     await fillIn(page, "Balcony");
-    await save(page).click();
+    await button(page, "Save").click();
 
     await expect(
       message(page, "We couldn't save this garden. Please try again."),
@@ -151,7 +142,7 @@ test.describe("adding a garden", () => {
     await expect(field(page, "Name")).toHaveValue("Balcony");
     await expect(field(page, "Total area (m²)")).toHaveValue("2,5");
 
-    await save(page).click();
+    await button(page, "Save").click();
     await page.getByRole("link", { name: "Back to my gardens" }).click();
     await expect(garden(page, "Balcony")).toHaveCount(1);
   });
@@ -164,7 +155,7 @@ test.describe("adding a garden", () => {
     await openForm(page);
     await fillIn(page, "Balcony");
     await context.setOffline(true);
-    await save(page).click();
+    await button(page, "Save").click();
 
     await expect(
       message(page, "We couldn't save this garden. Please try again."),
@@ -176,7 +167,7 @@ test.describe("adding a garden", () => {
     await logIn(page, await existingAccount());
     await openForm(page);
     await fillIn(page, "Balcony");
-    await save(page).click({ clickCount: 3 });
+    await button(page, "Save").click({ clickCount: 3 });
 
     await expect(page).toHaveTitle("Garden - Home Garden");
     await page.goto("/");
@@ -186,7 +177,7 @@ test.describe("adding a garden", () => {
   test("opens empty after people cancel", async ({ page }) => {
     await logIn(page, await existingAccount());
     await openForm(page);
-    await save(page).click();
+    await button(page, "Save").click();
     await fillIn(page, "Balcony");
     await button(page, "Cancel").click();
     await expect(dialog(page)).toHaveCount(0);
@@ -211,7 +202,7 @@ test.describe("adding a garden", () => {
     await page.keyboard.press("Tab");
     await page.keyboard.type("4");
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Balcony");
+    await expect(title(page)).toHaveText("Balcony");
   });
 });
 
@@ -223,16 +214,16 @@ test.describe("a garden", () => {
     await openForm(page);
     await fillIn(page, name);
     await field(page, "Description").fill(description);
-    await save(page).click();
+    await button(page, "Save").click();
     await page.getByRole("link", { name: "Back to my gardens" }).click();
 
     const card = garden(page, name);
     const { height } = (await card.boundingBox())!;
     expect(height).toBeLessThan(150);
     await card.getByRole("link").press("Enter");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
+    await expect(title(page)).toHaveText(name);
     await expect(
-      page.getByRole("main").getByText("Next to the old station."),
+      page.getByText("Next to the old station.").filter({ visible: true }),
     ).toHaveText(description, { useInnerText: true });
   });
 
@@ -240,9 +231,9 @@ test.describe("a garden", () => {
     await logIn(page, await accountWithGarden("Balcony"));
     await garden(page, "Balcony").click({ position: { x: 5, y: 5 } });
 
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Balcony");
+    await expect(title(page)).toHaveText("Balcony");
     await page.reload();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Balcony");
+    await expect(title(page)).toHaveText("Balcony");
   });
 
   test("says when it can't be found", async ({ page }) => {
@@ -250,9 +241,7 @@ test.describe("a garden", () => {
     await expect(garden(page, "Balcony")).toBeVisible();
     await page.goto("/gardens/999999");
 
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "We can't find this garden",
-    );
+    await expect(title(page)).toHaveText("We can't find this garden");
   });
 });
 
@@ -273,10 +262,8 @@ test.describe("a problem in the app", () => {
     });
     await logIn(page, await accountWithGarden("Balcony"));
 
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "Something went wrong",
-    );
-    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(title(page)).toHaveText("Something went wrong");
+    await button(page, "Try again").click();
     await expect(garden(page, "Balcony")).toBeVisible();
   });
 });
