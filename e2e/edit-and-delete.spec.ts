@@ -12,7 +12,8 @@ const plant = (page: Page, name: string) =>
   page
     .getByRole("row")
     .filter({ has: page.getByRole("rowheader", { name, exact: true }) });
-const dialog = (page: Page) => page.getByRole("dialog");
+const dialog = (page: Page) =>
+  page.getByRole("dialog", { includeHidden: true });
 const inDialog = (page: Page, name: string) =>
   dialog(page).getByRole("button", { name });
 const title = (page: Page) => page.getByRole("heading", { level: 1 });
@@ -24,13 +25,13 @@ async function openGarden(page: Page, account: Account) {
 }
 
 async function openGardenForm(page: Page) {
-  await page.getByRole("link", { name: "Edit garden" }).click();
-  await expect(title(page)).toHaveText("Edit garden");
+  await button(page, "Edit garden").click();
+  await expect(dialog(page)).toHaveAccessibleName("Edit garden");
 }
 
 async function openPlantForm(page: Page, name: string) {
-  await page.getByRole("link", { name: `Edit ${name}` }).click();
-  await expect(title(page)).toHaveText("Edit plant");
+  await button(page, `Edit ${name}`).click();
+  await expect(dialog(page)).toHaveAccessibleName("Edit plant");
 }
 
 test.describe("editing a garden", () => {
@@ -66,16 +67,31 @@ test.describe("editing a garden", () => {
 
     await field(page, "Total area (m²)").fill("3");
     await button(page, "Save").click();
-    await expect(title(page)).toHaveText("Balcony");
-    await expect(page.getByRole("main")).toContainText("3 m²");
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(page.getByText("3 m²", { exact: true })).toBeVisible();
   });
 
-  test("goes back to what is saved when people leave", async ({ page }) => {
+  test("shows what is saved after people cancel", async ({ page }) => {
     await openGarden(page, await accountWithGarden("Balcony"));
     await openGardenForm(page);
     await field(page, "Name").fill("Terrace");
-    await page.getByRole("link", { name: "Cancel" }).click();
+    await button(page, "Cancel").click();
+    await expect(dialog(page)).toHaveCount(0);
+    await openGardenForm(page);
+    await expect(field(page, "Name")).toHaveValue("Balcony");
+  });
+
+  test("closes and forgets when people leave the page", async ({ page }) => {
+    await openGarden(page, await accountWithGarden("Balcony"));
+    await openGardenForm(page);
+    await field(page, "Name").fill("Terrace");
+    await page.goBack();
+    await expect(title(page)).toHaveText("My gardens");
+    await expect(dialog(page)).toHaveCount(0);
+    await page.goForward();
     await expect(title(page)).toHaveText("Balcony");
+    await expect(dialog(page)).toHaveCount(0);
+
     await openGardenForm(page);
     await expect(field(page, "Name")).toHaveValue("Balcony");
   });
@@ -106,9 +122,7 @@ test.describe("editing a plant", () => {
     await openPlantForm(page, "Basil");
     await expect(field(page, "Name")).toHaveValue("Basil");
     await expect(page.getByRole("radio", { name: "Vegetable" })).toBeChecked();
-    await expect(
-      page.getByLabel("Plantation date").filter({ visible: true }),
-    ).toHaveValue("2026-05-12");
+    await expect(page.getByLabel("Plantation date")).toHaveValue("2026-05-12");
     await field(page, "Name").fill("Purple basil");
     await page.getByRole("radio", { name: "Flower" }).check();
     await field(page, "Target humidity").fill("0");
@@ -142,19 +156,58 @@ test.describe("editing a plant", () => {
     await expect(plant(page, "Mint")).toContainText("5 m²");
   });
 
-  test("goes back to what is saved when people leave", async ({ page }) => {
-    await openGarden(page, await accountWithGarden("Balcony", 6, [basil]));
+  test("shows what is saved after people cancel", async ({ page }) => {
+    await openGarden(
+      page,
+      await accountWithGarden("Balcony", 6, [basil, mint]),
+    );
     await openPlantForm(page, "Basil");
-    await field(page, "Name").fill("Mint");
-    await page.getByRole("link", { name: "Cancel" }).click();
+    await field(page, "Name").fill("Purple basil");
+    await field(page, "Area needed (m²)").fill("100");
+    await button(page, "Save").click();
+    await button(page, "Cancel").click();
+    await openPlantForm(page, "Mint");
+    await expect(field(page, "Name")).toHaveValue("Mint");
+    await expect(field(page, "Area needed (m²)")).toHaveValue("2");
+    await expect(field(page, "Area needed (m²)")).toHaveAccessibleDescription(
+      "",
+    );
+
+    await button(page, "Cancel").click();
     await openPlantForm(page, "Basil");
     await expect(field(page, "Name")).toHaveValue("Basil");
   });
 
-  test("says when the plant can't be found", async ({ page }) => {
-    await openGarden(page, await accountWithGarden("Balcony"));
-    await page.goto(`${page.url()}/plants/999999/edit`);
-    await expect(page.getByText("We can't find this plant.")).toBeVisible();
+  test("closes and forgets when people leave the page", async ({ page }) => {
+    await openGarden(page, await accountWithGarden("Balcony", 6, [basil]));
+    await openPlantForm(page, "Basil");
+    await field(page, "Name").fill("Purple basil");
+    await page.goBack();
+    await expect(title(page)).toHaveText("My gardens");
+    await expect(dialog(page)).toHaveCount(0);
+    await page.goForward();
+    await expect(title(page)).toHaveText("Balcony");
+    await expect(dialog(page)).toHaveCount(0);
+
+    await openPlantForm(page, "Basil");
+    await expect(field(page, "Name")).toHaveValue("Basil");
+  });
+
+  test("works with the keyboard only", async ({ page }) => {
+    await openGarden(page, await accountWithGarden("Balcony", 6, [basil]));
+    await button(page, "Edit Basil").press("Enter");
+    await expect(field(page, "Name")).toBeFocused();
+    await expect(field(page, "Name")).toHaveValue("Basil");
+    await page.keyboard.press("Escape");
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(button(page, "Edit Basil")).toBeFocused();
+
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.type("Mint");
+    await page.keyboard.press("Enter");
+    await expect(plant(page, "Mint")).toBeVisible();
+    await expect(button(page, "Edit Mint")).toBeFocused();
   });
 });
 
@@ -172,7 +225,7 @@ test.describe("deleting a plant", () => {
 
     await expect(plant(page, "Mint")).toHaveCount(0);
     await expect(plant(page, "Basil")).toBeVisible();
-    await expect(dialog(page)).toBeHidden();
+    await expect(dialog(page)).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Plants" })).toBeFocused();
     await openPlantForm(page, "Basil");
     await field(page, "Area needed (m²)").fill("3");
@@ -184,11 +237,11 @@ test.describe("deleting a plant", () => {
     await openGarden(page, await accountWithGarden("Balcony", 6, [basil]));
     await button(page, "Delete Basil").click();
     await inDialog(page, "Cancel").click();
-    await expect(dialog(page)).toBeHidden();
+    await expect(dialog(page)).toHaveCount(0);
     await expect(button(page, "Delete Basil")).toBeFocused();
     await button(page, "Delete Basil").click();
     await page.keyboard.press("Escape");
-    await expect(dialog(page)).toBeHidden();
+    await expect(dialog(page)).toHaveCount(0);
     await page.reload();
     await expect(plant(page, "Basil")).toBeVisible();
   });
@@ -208,7 +261,7 @@ test.describe("deleting a plant", () => {
     await inDialog(page, "Cancel").click();
     await button(page, "Delete Basil").click();
     await inDialog(page, "Delete").click();
-    await expect(dialog(page)).toBeHidden();
+    await expect(dialog(page)).toHaveCount(0);
     await expect(plant(page, "Basil")).toHaveCount(0);
     await expect(plant(page, "Mint")).toBeVisible();
   });
@@ -253,8 +306,9 @@ test.describe("deleting a garden", () => {
     await button(page, "Delete garden").click();
     await page.goBack();
     await expect(title(page)).toHaveText("My gardens");
+    await expect(dialog(page)).toHaveCount(0);
     await page.goForward();
     await expect(title(page)).toHaveText("Balcony");
-    await expect(dialog(page)).toBeHidden();
+    await expect(dialog(page)).toHaveCount(0);
   });
 });

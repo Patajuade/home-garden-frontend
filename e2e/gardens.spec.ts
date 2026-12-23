@@ -12,11 +12,13 @@ const garden = (page: Page, name: string) =>
 const button = (page: Page, name: string) => page.getByRole("button", { name });
 const save = (page: Page) => button(page, "Save");
 const dialog = (page: Page) =>
-  page.getByRole("dialog", { name: "Add a garden" });
+  page.getByRole("dialog", { includeHidden: true });
 
 async function openForm(page: Page) {
+  const list = page.getByRole("listitem").first();
+  await expect(list.or(page.getByText("No gardens yet."))).toBeVisible();
   await button(page, "Add a garden").click();
-  await expect(dialog(page)).toBeVisible();
+  await expect(dialog(page)).toHaveAccessibleName("Add a garden");
 }
 
 async function fillIn(page: Page, name: string) {
@@ -97,7 +99,7 @@ test.describe("adding a garden", () => {
     );
     await page.getByRole("link", { name: "Back to my gardens" }).click();
     await expect(page.getByRole("listitem")).toHaveCount(2);
-    await expect(dialog(page)).toBeHidden();
+    await expect(dialog(page)).toHaveCount(0);
     const added = garden(page, "Grandma's plot");
     await expect(added).toContainText("Next to the station");
     await expect(added).toContainText("51.4779, -0.0015");
@@ -180,7 +182,7 @@ test.describe("adding a garden", () => {
     await save(page).click();
     await fillIn(page, "Balcony");
     await button(page, "Cancel").click();
-    await expect(dialog(page)).toBeHidden();
+    await expect(dialog(page)).toHaveCount(0);
     await openForm(page);
 
     await expect(field(page, "Name")).toHaveValue("");
@@ -190,10 +192,11 @@ test.describe("adding a garden", () => {
 
   test("works with the keyboard only", async ({ page }) => {
     await logIn(page, await existingAccount());
+    await expect(page.getByText("No gardens yet.")).toBeVisible();
     await button(page, "Add a garden").press("Enter");
     await expect(field(page, "Name")).toBeFocused();
     await page.keyboard.press("Escape");
-    await expect(dialog(page)).toBeHidden();
+    await expect(dialog(page)).toHaveCount(0);
     await expect(button(page, "Add a garden")).toBeFocused();
 
     await page.keyboard.press("Enter");

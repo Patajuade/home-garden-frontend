@@ -8,12 +8,11 @@ import {
 import { logIn, message } from "./log-in";
 
 const field = (page: Page, name: string) => page.getByRole("textbox", { name });
-const date = (page: Page) =>
-  page.getByLabel("Plantation date").filter({ visible: true });
+const date = (page: Page) => page.getByLabel("Plantation date");
 const button = (page: Page, name: string) => page.getByRole("button", { name });
 const save = (page: Page) => button(page, "Save");
 const dialog = (page: Page) =>
-  page.getByRole("dialog", { name: "Add a plant" });
+  page.getByRole("dialog", { includeHidden: true });
 const plant = (page: Page, name: string) =>
   page.getByRole("row").filter({ hasText: name });
 
@@ -25,7 +24,7 @@ async function openGarden(page: Page, account: Account) {
 
 async function openForm(page: Page) {
   await button(page, "Add a plant").click();
-  await expect(dialog(page)).toBeVisible();
+  await expect(dialog(page)).toHaveAccessibleName("Add a plant");
 }
 
 async function fillIn(page: Page, name: string, area: string) {
@@ -45,7 +44,7 @@ test.describe("the plants of a garden", () => {
     await fillIn(page, "Pumpkin", "2,5");
     await save(page).click();
 
-    await expect(dialog(page)).toBeHidden();
+    await expect(dialog(page)).toHaveCount(0);
     await expect(button(page, "Add a plant")).toBeFocused();
     await expect(plant(page, "Pumpkin").getByRole("cell")).toHaveText([
       "Cucurbita maxima",
@@ -205,7 +204,7 @@ test.describe("adding a plant", () => {
     await fillIn(page, "Pumpkin", "100");
     await save(page).click();
     await button(page, "Cancel").click();
-    await expect(dialog(page)).toBeHidden();
+    await expect(dialog(page)).toHaveCount(0);
     await openForm(page);
 
     await expect(field(page, "Name")).toHaveValue("");
@@ -224,10 +223,11 @@ test.describe("adding a plant", () => {
     await fillIn(page, "Pumpkin", "2");
     await page.goBack();
     await expect(page).toHaveTitle("My gardens - Home Garden");
+    await expect(dialog(page)).toHaveCount(0);
     await page.goForward();
     await expect(page).toHaveTitle("Garden - Home Garden");
     await expect(button(page, "Add a plant")).toBeVisible();
-    await expect(dialog(page)).toBeHidden();
+    await expect(dialog(page)).toHaveCount(0);
 
     await openForm(page);
     await expect(field(page, "Name")).toHaveValue("");
