@@ -221,7 +221,7 @@ Tailwind CSS gives the style. The rest is plain HTML, such as `<input>`, `<butto
 
 **Why**
 
-- The app mostly needs fields, lists, buttons and a confirmation window. The browser already has them, and they work with a keyboard.
+- The app mostly needs fields, lists, buttons and a few windows. The browser already has them, and they work with a keyboard.
 - There is no component library to download, to update or to trust.
 - Tailwind CSS has a fixed list of sizes and colours, so the screens look alike.
 
@@ -247,7 +247,7 @@ Jest tests the business rules, which are plain functions. Playwright tests the s
 
 **Options I rejected**
 
-- React Testing Library. It tests a component alone, usually in a simulated browser. That browser [can't open a `<dialog>`](https://github.com/jsdom/jsdom/issues/3294), which is my confirmation window.
+- React Testing Library. It tests a component alone, usually in a simulated browser. That browser [can't open a `<dialog>`](https://github.com/jsdom/jsdom/issues/3294), which all my windows use.
 - Vitest. It does the same job as Jest, but it brings Vite, a second build tool.
 
 **Downsides I accept**
@@ -394,24 +394,25 @@ On a small screen, each plant is a card. From 1024 px, a table makes it easy to 
 **Downsides I accept**
 
 - A hidden page [keeps what people typed](https://nextjs.org/docs/app/guides/preserving-ui-state). Without care, a form left without saving opens again with that text, as if it was saved. So I follow one rule: when people leave a form, it goes back to what is saved. A form that adds something opens empty, and a form that changes something opens already filled in.
-- The window that confirms a deletion would still be open when people come back. So it closes when they leave.
+- A window would still be open when people come back. So it closes when they leave.
 - Someone who leaves a form without saving has to type it again.
 
 ### Smaller choices
 
-| Choice                  | Why                                                                                                                                                                                                                                                          |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Prettier                | The code has a single style, so a diff only shows real changes.                                                                                                                                                                                              |
-| `.gitattributes`        | Without it, the formatting check fails on Windows.                                                                                                                                                                                                           |
-| Node.js 26              | It is the current LTS version. `.nvmrc` gives it to the CI and to my computer, so both run the same one. The app also runs on versions 22 and 24.                                                                                                            |
-| Port 3001               | The API already uses port 3000.                                                                                                                                                                                                                              |
-| TypeScript 5            | Next.js installs this version. The ESLint rules for TypeScript don't accept version 7 yet.                                                                                                                                                                   |
-| `AGENTS.md`             | It gives AI tools my rules for this project. Next.js adds its own: read the documentation of the installed version before writing any code.                                                                                                                  |
-| "Try again" after a bug | It empties the memory of TanStack Query, then calls the [`retry`](https://nextjs.org/docs/app/api-reference/file-conventions/error#retry) of Next.js. Without the first step, the same data could cause the same bug again.                                  |
-| 2,5 or 2.5              | The forms accept both, because the keypad of some phones only has a comma.                                                                                                                                                                                   |
-| Examples in the fields  | They are placeholders, so the forms stay short. A placeholder disappears when people type, so it only gives an example. The label stays visible, and a message explains each mistake.                                                                        |
-| Confirming a deletion   | The API can't bring anything back. The window is the [`<dialog>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog) of HTML: it keeps the keyboard inside, and Escape closes it, without a library. "Cancel" is selected first.   |
-| Long texts              | The API has no limit, so a card cuts a long name or description after two lines. The page of the garden shows them in full: opening it works with a mouse, a finger or a keyboard, unlike a tooltip. For new gardens, the form allows 60 and 200 characters. |
+| Choice                  | Why                                                                                                                                                                                                                                                                                                                                                       |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prettier                | The code has a single style, so a diff only shows real changes.                                                                                                                                                                                                                                                                                           |
+| `.gitattributes`        | Without it, the formatting check fails on Windows.                                                                                                                                                                                                                                                                                                        |
+| Node.js 26              | It is the current LTS version. `.nvmrc` gives it to the CI and to my computer, so both run the same one. The app also runs on versions 22 and 24.                                                                                                                                                                                                         |
+| Port 3001               | The API already uses port 3000.                                                                                                                                                                                                                                                                                                                           |
+| TypeScript 5            | Next.js installs this version. The ESLint rules for TypeScript don't accept version 7 yet.                                                                                                                                                                                                                                                                |
+| `AGENTS.md`             | It gives AI tools my rules for this project. Next.js adds its own: read the documentation of the installed version before writing any code.                                                                                                                                                                                                               |
+| "Try again" after a bug | It empties the memory of TanStack Query, then calls the [`retry`](https://nextjs.org/docs/app/api-reference/file-conventions/error#retry) of Next.js. Without the first step, the same data could cause the same bug again.                                                                                                                               |
+| 2,5 or 2.5              | The forms accept both, because the keypad of some phones only has a comma.                                                                                                                                                                                                                                                                                |
+| Examples in the fields  | They are placeholders, so the forms stay short. A placeholder disappears when people type, so it only gives an example. The label stays visible, and a message explains each mistake.                                                                                                                                                                     |
+| Adding in a window      | People stay on the page they were reading, and the first field is ready to type in. A page of its own was heavier for a short form. Next.js can also [give each window an address](https://nextjs.org/docs/app/api-reference/file-conventions/intercepting-routes#modals), but it needs more files, and nobody has to share the address of an empty form. |
+| Confirming a deletion   | The API can't bring anything back. The window is the [`<dialog>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog) of HTML: it keeps the keyboard inside, and Escape closes it, without a library. "Cancel" is selected first.                                                                                                |
+| Long texts              | The API has no limit, so a card cuts a long name or description after two lines. The page of the garden shows them in full: opening it works with a mouse, a finger or a keyboard, unlike a tooltip. For new gardens, the form allows 60 and 200 characters.                                                                                              |
 
 ## How I work
 
