@@ -8,8 +8,12 @@ import {
 import { logIn, message } from "./log-in";
 
 const field = (page: Page, name: string) => page.getByRole("textbox", { name });
-const date = (page: Page) => page.getByLabel("Plantation date").last();
-const save = (page: Page) => page.getByRole("button", { name: "Save" });
+const date = (page: Page) =>
+  page.getByLabel("Plantation date").filter({ visible: true });
+const button = (page: Page, name: string) => page.getByRole("button", { name });
+const save = (page: Page) => button(page, "Save");
+const dialog = (page: Page) =>
+  page.getByRole("dialog", { name: "Add a plant" });
 const plant = (page: Page, name: string) =>
   page.getByRole("row").filter({ hasText: name });
 
@@ -20,8 +24,8 @@ async function openGarden(page: Page, account: Account) {
 }
 
 async function openForm(page: Page) {
-  await page.getByRole("link", { name: "Add a plant" }).click();
-  await expect(page).toHaveTitle("Add a plant - Home Garden");
+  await button(page, "Add a plant").click();
+  await expect(dialog(page)).toBeVisible();
 }
 
 async function fillIn(page: Page, name: string, area: string) {
@@ -41,7 +45,8 @@ test.describe("the plants of a garden", () => {
     await fillIn(page, "Pumpkin", "2,5");
     await save(page).click();
 
-    await expect(page).toHaveTitle("Garden - Home Garden");
+    await expect(dialog(page)).toBeHidden();
+    await expect(button(page, "Add a plant")).toBeFocused();
     await expect(plant(page, "Pumpkin").getByRole("cell")).toHaveText([
       "Cucurbita maxima",
       "Vegetable",
@@ -106,12 +111,10 @@ test.describe("the plants of a garden", () => {
     await logIn(page, await existingAccount());
     await expect(page.getByText("No gardens yet.")).toBeVisible();
 
-    for (const page_ of [address, `${address}/plants/new`]) {
-      await page.goto(page_);
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-        "We can't find this garden",
-      );
-    }
+    await page.goto(address);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "We can't find this garden",
+    );
   });
 });
 
@@ -196,12 +199,13 @@ test.describe("adding a plant", () => {
     await expect(field(page, "Name")).toHaveValue("Mint");
   });
 
-  test("opens empty after people leave without saving", async ({ page }) => {
+  test("opens empty after people cancel", async ({ page }) => {
     await openGarden(page, await accountWithGarden("Balcony"));
     await openForm(page);
     await fillIn(page, "Pumpkin", "100");
     await save(page).click();
-    await page.getByRole("link", { name: "Cancel" }).click();
+    await button(page, "Cancel").click();
+    await expect(dialog(page)).toBeHidden();
     await openForm(page);
 
     await expect(field(page, "Name")).toHaveValue("");
@@ -212,5 +216,20 @@ test.describe("adding a plant", () => {
     await expect(field(page, "Area needed (m²)")).toHaveAccessibleDescription(
       "",
     );
+  });
+
+  test("closes and forgets when people leave the page", async ({ page }) => {
+    await openGarden(page, await accountWithGarden("Balcony"));
+    await openForm(page);
+    await fillIn(page, "Pumpkin", "2");
+    await page.goBack();
+    await expect(page).toHaveTitle("My gardens - Home Garden");
+    await page.goForward();
+    await expect(page).toHaveTitle("Garden - Home Garden");
+    await expect(button(page, "Add a plant")).toBeVisible();
+    await expect(dialog(page)).toBeHidden();
+
+    await openForm(page);
+    await expect(field(page, "Name")).toHaveValue("");
   });
 });

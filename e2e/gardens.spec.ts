@@ -9,11 +9,14 @@ import { logIn, message } from "./log-in";
 const field = (page: Page, name: string) => page.getByRole("textbox", { name });
 const garden = (page: Page, name: string) =>
   page.getByRole("listitem").filter({ hasText: name });
-const save = (page: Page) => page.getByRole("button", { name: "Save" });
+const button = (page: Page, name: string) => page.getByRole("button", { name });
+const save = (page: Page) => button(page, "Save");
+const dialog = (page: Page) =>
+  page.getByRole("dialog", { name: "Add a garden" });
 
 async function openForm(page: Page) {
-  await page.getByRole("link", { name: "Add a garden" }).click();
-  await expect(page).toHaveTitle("Add a garden - Home Garden");
+  await button(page, "Add a garden").click();
+  await expect(dialog(page)).toBeVisible();
 }
 
 async function fillIn(page: Page, name: string) {
@@ -51,14 +54,14 @@ test.describe("the list of gardens", () => {
 
   test("shows at once when people come back", async ({ page }) => {
     await logIn(page, await accountWithGarden("Balcony"));
-    await expect(garden(page, "Balcony")).toBeVisible();
-    await openForm(page);
+    await page.getByRole("link", { name: "Balcony" }).click();
+    await expect(page).toHaveTitle("Garden - Home Garden");
 
     let requests = 0;
     await page.route("/api/gardens", () => {
       requests += 1;
     });
-    await page.getByRole("link", { name: "Cancel" }).click();
+    await page.getByRole("link", { name: "Back to my gardens" }).click();
     await expect(garden(page, "Balcony")).toBeVisible();
     await expect.poll(() => requests).toBe(1);
   });
@@ -94,6 +97,7 @@ test.describe("adding a garden", () => {
     );
     await page.getByRole("link", { name: "Back to my gardens" }).click();
     await expect(page.getByRole("listitem")).toHaveCount(2);
+    await expect(dialog(page)).toBeHidden();
     const added = garden(page, "Grandma's plot");
     await expect(added).toContainText("Next to the station");
     await expect(added).toContainText("51.4779, -0.0015");
@@ -170,17 +174,34 @@ test.describe("adding a garden", () => {
     await expect(garden(page, "Balcony")).toHaveCount(1);
   });
 
-  test("opens empty after people leave without saving", async ({ page }) => {
+  test("opens empty after people cancel", async ({ page }) => {
     await logIn(page, await existingAccount());
     await openForm(page);
     await save(page).click();
     await fillIn(page, "Balcony");
-    await page.getByRole("link", { name: "Cancel" }).click();
+    await button(page, "Cancel").click();
+    await expect(dialog(page)).toBeHidden();
     await openForm(page);
 
     await expect(field(page, "Name")).toHaveValue("");
     await expect(field(page, "Total area (m²)")).toHaveValue("");
     await expect(field(page, "Name")).toHaveAccessibleDescription("");
+  });
+
+  test("works with the keyboard only", async ({ page }) => {
+    await logIn(page, await existingAccount());
+    await button(page, "Add a garden").press("Enter");
+    await expect(field(page, "Name")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(dialog(page)).toBeHidden();
+    await expect(button(page, "Add a garden")).toBeFocused();
+
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("Balcony");
+    await page.keyboard.press("Tab");
+    await page.keyboard.type("4");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Balcony");
   });
 });
 

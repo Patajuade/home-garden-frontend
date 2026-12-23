@@ -106,9 +106,9 @@ test.describe("editing a plant", () => {
     await openPlantForm(page, "Basil");
     await expect(field(page, "Name")).toHaveValue("Basil");
     await expect(page.getByRole("radio", { name: "Vegetable" })).toBeChecked();
-    await expect(page.getByLabel("Plantation date").last()).toHaveValue(
-      "2026-05-12",
-    );
+    await expect(
+      page.getByLabel("Plantation date").filter({ visible: true }),
+    ).toHaveValue("2026-05-12");
     await field(page, "Name").fill("Purple basil");
     await page.getByRole("radio", { name: "Flower" }).check();
     await field(page, "Target humidity").fill("0");
