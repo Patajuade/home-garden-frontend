@@ -10,9 +10,9 @@ export async function request(path: string, options?: RequestInit) {
   return answer;
 }
 
-export function send(path: string, data: object) {
+export function send(path: string, data: object, method = "POST") {
   return request(path, {
-    method: "POST",
+    method,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
   });

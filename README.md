@@ -51,7 +51,7 @@ flowchart LR
 - **Changing data.** The form checks the values first, so a mistake shows at once. The request then takes the same path, and the browser reloads the data that changed.
 - **Logging in.** The API answers with a token. The server puts it in a cookie that the JavaScript of the page can't read.
 
-This is the plan: the next pull requests build it, one feature at a time. The [architecture decision](docs/decisions/0001-architecture.md) gives the details: the folders, the rules for the code, and the other options.
+The [architecture decision](docs/decisions/0001-architecture.md) gives the details: the folders, the rules for the code, and the other options.
 
 ## Decisions
 
@@ -176,7 +176,7 @@ The plants of a garden can't need more space than the garden has. It is the main
 - **Editing a plant.** Its old area isn't counted, or it would be there twice.
 - **Shrinking a garden.** It can't become smaller than what its plants use.
 
-The rule is in plain functions, without React or the network. I wrote its tests first. The form for a new plant uses it. The forms to edit a plant and a garden come with the next pull request.
+The rule is in plain functions, without React or the network. I wrote its tests first. The forms for plants and gardens use it.
 
 **Why check it in the app, when the API does too**
 
@@ -212,7 +212,7 @@ The rule is in plain functions, without React or the network. I wrote its tests 
 
 **Downsides I accept**
 
-- They add about 48 kB of JavaScript to the pages with a form, once compressed. I measured it in a trial app.
+- They add 46 kB of JavaScript to every page, once compressed, because every page has a form, or a window with one. The browser downloads them once, with the login page. To check it, run `npm run build` and `npm start`, open the network tab of the browser, and search for `ZodError`: it is in that file.
 - Some rules are both in the API and in the app. If one changes, the other has to follow.
 
 ### 7. Tailwind CSS and plain HTML
@@ -221,7 +221,7 @@ Tailwind CSS gives the style. The rest is plain HTML, such as `<input>`, `<butto
 
 **Why**
 
-- The app mostly needs fields, lists, buttons and a confirmation window. The browser already has them, and they work with a keyboard.
+- The app mostly needs fields, lists, buttons and a few windows. The browser already has them, and they work with a keyboard.
 - There is no component library to download, to update or to trust.
 - Tailwind CSS has a fixed list of sizes and colours, so the screens look alike.
 
@@ -247,7 +247,7 @@ Jest tests the business rules, which are plain functions. Playwright tests the s
 
 **Options I rejected**
 
-- React Testing Library. It tests a component alone, usually in a simulated browser. That browser [can't open a `<dialog>`](https://github.com/jsdom/jsdom/issues/3294), which is my confirmation window.
+- React Testing Library. It tests a component alone, usually in a simulated browser. That browser [can't open a `<dialog>`](https://github.com/jsdom/jsdom/issues/3294), which all my windows use.
 - Vitest. It does the same job as Jest, but it brings Vite, a second build tool.
 
 **Downsides I accept**
@@ -260,12 +260,14 @@ Jest tests the business rules, which are plain functions. Playwright tests the s
 
 There is no Redux and no Zustand. Everything the app has to remember already has a place:
 
-| What the app remembers    | Where                   |
-| ------------------------- | ----------------------- |
-| The gardens, the plants   | TanStack Query          |
-| Loading, saving, failures | TanStack Query          |
-| What people type          | The form (decision 6)   |
-| The session               | The cookie (decision 4) |
+| What the app remembers    | Where                                      |
+| ------------------------- | ------------------------------------------ |
+| The gardens, the plants   | TanStack Query                             |
+| Loading, saving, failures | TanStack Query                             |
+| The garden that is open   | The address of the page                    |
+| A window, open or closed  | `useState`, in the component that opens it |
+| What people type          | The form (decision 6)                      |
+| The session               | The cookie (decision 4)                    |
 
 **Why**
 
@@ -300,6 +302,7 @@ There is no Redux and no Zustand. Everything the app has to remember already has
 **Downsides I accept**
 
 - Types check my code, not what the API really sends.
+- Orval only writes the types of the objects. The API may also send `null` instead of an empty list: I had to write that myself, in `get-gardens.ts` and `get-plants.ts`.
 - Orval installs many packages. They only run during development.
 
 ### 12. No offline mode
@@ -337,7 +340,8 @@ Each subject has its own folder: `auth`, `gardens` and `plants`. I follow the [p
 **Gardens and plants work the same way**
 
 - A screen, in `src/app`, asks TanStack Query for the data. It shows `QueryStatus` while the data loads, or when it can't be loaded.
-- The lists and the forms, in `src/features`, receive the data they show as props. Only a form sends something: the change it saves.
+- The lists and the forms, in `src/features`, receive the data they show as props. They only send a change: a form saves, and the list of plants deletes.
+- The same form adds and edits. When it receives a garden or a plant, it opens already filled in.
 - One garden comes from the list that is already loaded, with the [`select`](https://tanstack.com/query/latest/docs/framework/react/guides/render-optimizations#select) option of TanStack Query. The API isn't asked twice.
 
 **Options I rejected**
@@ -393,22 +397,26 @@ On a small screen, each plant is a card. From 1024 px, a table makes it easy to 
 **Downsides I accept**
 
 - A hidden page [keeps what people typed](https://nextjs.org/docs/app/guides/preserving-ui-state). Without care, a form left without saving opens again with that text, as if it was saved. So I follow one rule: when people leave a form, it goes back to what is saved. A form that adds something opens empty, and a form that changes something opens already filled in.
-- Someone who leaves a new garden or a new plant without saving has to type it again.
+- A window would still be open when people come back. So it closes when they leave, and its form disappears with it.
+- Someone who leaves a form without saving has to type it again.
 
 ### Smaller choices
 
-| Choice                  | Why                                                                                                                                                                                                                                                          |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Prettier                | The code has a single style, so a diff only shows real changes.                                                                                                                                                                                              |
-| `.gitattributes`        | Without it, the formatting check fails on Windows.                                                                                                                                                                                                           |
-| Node.js 26              | It is the current LTS version. `.nvmrc` gives it to the CI and to my computer, so both run the same one. The app also runs on versions 22 and 24.                                                                                                            |
-| Port 3001               | The API already uses port 3000.                                                                                                                                                                                                                              |
-| TypeScript 5            | Next.js installs this version. The ESLint rules for TypeScript don't accept version 7 yet.                                                                                                                                                                   |
-| `AGENTS.md`             | It gives AI tools my rules for this project. Next.js adds its own: read the documentation of the installed version before writing any code.                                                                                                                  |
-| "Try again" after a bug | It empties the memory of TanStack Query, then calls the [`retry`](https://nextjs.org/docs/app/api-reference/file-conventions/error#retry) of Next.js. Without the first step, the same data could cause the same bug again.                                  |
-| 2,5 or 2.5              | The forms accept both, because the keypad of some phones only has a comma.                                                                                                                                                                                   |
-| Examples in the fields  | They are placeholders, so the forms stay short. A placeholder disappears when people type, so it only gives an example. The label stays visible, and a message explains each mistake.                                                                        |
-| Long texts              | The API has no limit, so a card cuts a long name or description after two lines. The page of the garden shows them in full: opening it works with a mouse, a finger or a keyboard, unlike a tooltip. For new gardens, the form allows 60 and 200 characters. |
+| Choice                  | Why                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prettier                | The code has a single style, so a diff only shows real changes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `.gitattributes`        | Without it, the formatting check fails on Windows.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Node.js 26              | It is the current LTS version. `.nvmrc` gives it to the CI and to my computer, so both run the same one. The app also runs on versions 22 and 24.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Port 3001               | The API already uses port 3000.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| TypeScript 5            | Next.js installs this version. The ESLint rules for TypeScript don't accept version 7 yet.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `AGENTS.md`             | It gives AI tools my rules for this project. Next.js adds its own: read the documentation of the installed version before writing any code.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| "Try again" after a bug | It empties the memory of TanStack Query, then calls the [`retry`](https://nextjs.org/docs/app/api-reference/file-conventions/error#retry) of Next.js. Without the first step, the same data could cause the same bug again.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| 2,5 or 2.5              | The forms accept both, because the keypad of some phones only has a comma.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Examples in the fields  | They are placeholders, so the forms stay short. A placeholder disappears when people type, so it only gives an example. The label stays visible, and a message explains each mistake.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Forms in a window       | People stay on the page they were reading, and the first field is ready to type in. A page of its own was heavier for a short form. The window is in the page only while it is open, [as the React documentation shows](https://react.dev/learn/synchronizing-with-effects#controlling-non-react-widgets), so its form always starts from what is saved. Once a change is sent, "Cancel" waits for the answer, because the app can't take the change back. Escape only closes the window: the change goes on, and nothing shows if it fails. Next.js can also [give each window an address](https://nextjs.org/docs/app/api-reference/file-conventions/intercepting-routes#modals), but it needs more files, and nobody has to share the address of a form. |
+| One `Dialog` component  | Adding, editing and deleting all use it. It has the title, the failure message and the two buttons, and it receives the rest as props. So the buttons are in the same place in every window: on the right, "Cancel" first, then the main action. [Apple gives the same order](https://developer.apple.com/design/human-interface-guidelines/alerts).                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Confirming a deletion   | The API can't bring anything back. The window is the [`<dialog>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog) of HTML: it keeps the keyboard inside, and Escape closes it, without a library. "Cancel" is selected first.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Long texts              | The API has no limit, so a card cuts a long name or description after two lines. The page of the garden shows them in full: opening it works with a mouse, a finger or a keyboard, unlike a tooltip. The forms accept 60 characters for a name, and 200 for a description.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 ## How I work
 

@@ -19,7 +19,7 @@ How should the app be built, so that the session is safe, people hardly notice t
 
 1. **Safe.** The JavaScript of the page must never see the token.
 2. **Fast, in spite of the API.** Data that is already loaded must show at once.
-3. **Easy to change.** Each part of the code has one job. But the app only has six screens, so it has to stay simple.
+3. **Easy to change.** Each part of the code has one job. But the app is small, so it has to stay simple.
 
 ## Considered Options
 
@@ -53,13 +53,13 @@ The code is grouped by feature: `auth`, `gardens` and `plants`. In each feature,
 | ------------ | -------------------------------------------------------------- | -------------------------------------- |
 | `components` | Interface: the forms and the lists                             | React                                  |
 | `rules`      | Business: the area left in a garden, the values a form accepts | Zod, but neither React nor the network |
-| `api`        | Calls to the Next.js server, one file for each one             | TanStack Query, which keeps the data   |
+| `api`        | Calls to the Next.js server, one file for each action          | TanStack Query, which keeps the data   |
 
 ```text
 src/
   app/            the pages, each one with its screen in _components
     api/          the addresses that the browser calls
-  components/     the shared pieces: Button, Field, ConfirmDialog…
+  components/     the shared pieces: Button, Field, Dialog…
   features/
     auth/
     gardens/
@@ -110,5 +110,5 @@ The folders follow the [project structure of Bulletproof React](https://github.c
 Three other ways to organise the code were rejected:
 
 - **One folder for each layer, for the whole app.** A change about plants would touch several folders.
-- **Index files that export a whole folder.** In a trial app, the page of a garden downloaded 192 kB of JavaScript instead of 148, because the index also pulled in the plant form.
+- **Index files that export a whole folder.** In a trial app, the page of a garden downloaded 192 kB of JavaScript instead of 148, because the index also pulled in the plant form, which that page didn't show.
 - **A monorepo.** It shares code between several apps, and there is only one.

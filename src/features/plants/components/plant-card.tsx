@@ -1,11 +1,18 @@
 import { KeyFigure } from "@/components/key-figure";
+import { PlantActions } from "@/features/plants/components/plant-actions";
 import { formatDate, plantTypes } from "@/features/plants/rules/plant";
 import { formatArea } from "@/lib/area";
 import type { Plant } from "@/types/api";
 
-export function PlantCard({ plant }: { plant: Plant }) {
+type PlantCardProps = {
+  plant: Plant;
+  onEdit: (plantId: number) => void;
+  onDelete: (plantId: number) => void;
+};
+
+export function PlantCard({ plant, onEdit, onDelete }: PlantCardProps) {
   return (
-    <li className="rounded-2xl bg-white p-4">
+    <li className="flex flex-col rounded-2xl bg-white p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 wrap-anywhere">
           <h3 className="text-lg font-semibold">{plant.plantName}</h3>
@@ -20,7 +27,10 @@ export function PlantCard({ plant }: { plant: Plant }) {
       <p className="mt-2">
         {plantTypes[plant.plantType]} · {formatArea(plant.surfaceAreaRequired)}
       </p>
-      <p>Planted {formatDate(plant.plantationDate)}</p>
+      <p className="mb-3">Planted {formatDate(plant.plantationDate)}</p>
+      <div className="mt-auto">
+        <PlantActions plant={plant} onEdit={onEdit} onDelete={onDelete} />
+      </div>
     </li>
   );
 }

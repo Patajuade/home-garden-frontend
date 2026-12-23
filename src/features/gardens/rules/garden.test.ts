@@ -1,4 +1,9 @@
-import { gardenSchema } from "@/features/gardens/rules/garden";
+import {
+  createGardenSchema,
+  getTypedGarden,
+} from "@/features/gardens/rules/garden";
+
+const gardenSchema = createGardenSchema([]);
 
 const typed = {
   gardenName: "Back garden",
@@ -78,4 +83,30 @@ test.each([
   expect(mistakes(changes)).toEqual([
     `${missing}: Fill in both the latitude and the longitude, or neither`,
   ]);
+});
+
+test("can't be smaller than what its plants use", () => {
+  const schema = createGardenSchema([{ surfaceAreaRequired: 38 }]);
+
+  expect(schema.safeParse({ ...typed, totalSurfaceArea: "38" }).success).toBe(
+    true,
+  );
+  expect(
+    schema.safeParse({ ...typed, totalSurfaceArea: "37" }).error?.issues,
+  ).toMatchObject([
+    {
+      path: ["totalSurfaceArea"],
+      message: "The plants in this garden already use 38\u00a0m².",
+    },
+  ]);
+});
+
+test.each([
+  { locationDescription: null, latitude: null, longitude: null },
+  { locationDescription: "By the sea", latitude: 0, longitude: -0.0015 },
+])("saves the same garden when people change nothing: %j", (location) => {
+  const values = { gardenName: "Balcony", totalSurfaceArea: 2.5, ...location };
+  const garden = { ...values, gardenId: 1, createdAt: "", updatedAt: "" };
+
+  expect(gardenSchema.parse(getTypedGarden(garden))).toEqual(values);
 });

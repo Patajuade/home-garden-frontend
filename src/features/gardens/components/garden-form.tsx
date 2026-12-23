@@ -1,53 +1,51 @@
-"use client";
-
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
-import { useLayoutEffect } from "react";
 import { useForm } from "react-hook-form";
-import { Button, ButtonLink } from "@/components/button";
+import { Dialog } from "@/components/dialog";
 import { Field, TextAreaField } from "@/components/field";
-import { Message } from "@/components/message";
-import { useAddGarden } from "@/features/gardens/api/add-garden";
-import { gardenSchema } from "@/features/gardens/rules/garden";
-import { paths } from "@/lib/paths";
-import type { CreateGarden } from "@/types/api";
+import { useSaveGarden } from "@/features/gardens/api/save-garden";
+import {
+  createGardenSchema,
+  getTypedGarden,
+} from "@/features/gardens/rules/garden";
+import type { CreateGarden, Garden, Plant } from "@/types/api";
 
-export function GardenForm() {
-  const router = useRouter();
-  const { register, handleSubmit, reset, formState } = useForm({
-    resolver: zodResolver(gardenSchema),
+type GardenFormProps = {
+  garden?: Garden;
+  plants?: Plant[];
+  onSaved: (garden: Garden) => void;
+  onClose: () => void;
+};
+
+export function GardenForm({
+  garden,
+  plants = [],
+  onSaved,
+  onClose,
+}: GardenFormProps) {
+  const { register, handleSubmit, formState } = useForm({
+    resolver: zodResolver(createGardenSchema(plants)),
+    defaultValues: garden && getTypedGarden(garden),
   });
   const { errors } = formState;
-  const save = useAddGarden();
-  const { reset: resetSave } = save;
-  const isBusy = save.isPending || save.isSuccess;
-  const buttonLabel = isBusy ? "Saving…" : "Save";
+  const save = useSaveGarden(garden?.gardenId);
+  const title = garden ? "Edit garden" : "Add a garden";
 
   const optional = (
     <span className="font-normal text-stone-600">(optional)</span>
   );
 
-  useLayoutEffect(
-    () => () => {
-      reset();
-      resetSave();
-    },
-    [reset, resetSave],
-  );
-
-  function onSubmit(garden: CreateGarden) {
-    save.mutate(garden, {
-      onSuccess: ({ gardenId }) => router.push(paths.garden(gardenId)),
-    });
+  function onSubmit(values: CreateGarden) {
+    save.mutate(values, { onSuccess: onSaved });
   }
 
   return (
-    <form
-      method="post"
-      noValidate
-      autoComplete="off"
+    <Dialog
+      title={title}
+      kind="save"
+      mutation={save}
+      errorMessage="We couldn't save this garden. Please try again."
       onSubmit={handleSubmit(onSubmit)}
-      className="grid gap-4 rounded-2xl bg-white p-4 lg:p-6"
+      onClose={onClose}
     >
       <Field
         label="Name"
@@ -88,19 +86,6 @@ export function GardenForm() {
           />
         </div>
       </fieldset>
-      {save.isError && (
-        <Message kind="failure">
-          We couldn&apos;t save this garden. Please try again.
-        </Message>
-      )}
-      <div className="flex gap-3">
-        <Button type="submit" busy={isBusy}>
-          {buttonLabel}
-        </Button>
-        <ButtonLink kind="secondary" href={paths.gardens}>
-          Cancel
-        </ButtonLink>
-      </div>
-    </form>
+    </Dialog>
   );
 }

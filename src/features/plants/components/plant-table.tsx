@@ -1,3 +1,4 @@
+import { PlantActions } from "@/features/plants/components/plant-actions";
 import { formatDate, plantTypes } from "@/features/plants/rules/plant";
 import { formatArea } from "@/lib/area";
 import type { Plant } from "@/types/api";
@@ -11,7 +12,13 @@ const columns = [
   "Target humidity",
 ];
 
-export function PlantTable({ plants }: { plants: Plant[] }) {
+type PlantTableProps = {
+  plants: Plant[];
+  onEdit: (plantId: number) => void;
+  onDelete: (plantId: number) => void;
+};
+
+export function PlantTable({ plants, onEdit, onDelete }: PlantTableProps) {
   return (
     <table className="w-full text-left">
       <caption className="sr-only">Plants in this garden</caption>
@@ -22,6 +29,9 @@ export function PlantTable({ plants }: { plants: Plant[] }) {
               {column}
             </th>
           ))}
+          <th scope="col">
+            <span className="sr-only">Actions</span>
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -42,6 +52,9 @@ export function PlantTable({ plants }: { plants: Plant[] }) {
               <span className="inline-block rounded-xl bg-sky-100 px-3 py-1.5 text-xl font-semibold text-sky-900">
                 {plant.idealHumidityLevel}%
               </span>
+            </td>
+            <td className="px-4 py-3">
+              <PlantActions plant={plant} onEdit={onEdit} onDelete={onDelete} />
             </td>
           </tr>
         ))}

@@ -1,60 +1,60 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
-import { useLayoutEffect } from "react";
 import { useForm } from "react-hook-form";
-import { Button, ButtonLink } from "@/components/button";
+import { Dialog } from "@/components/dialog";
 import { Field } from "@/components/field";
-import { Message } from "@/components/message";
 import { RadioGroup } from "@/components/radio-group";
-import { useAddPlant } from "@/features/plants/api/add-plant";
+import { useSavePlant } from "@/features/plants/api/save-plant";
 import { getAreaLeft } from "@/features/plants/rules/area";
-import { createPlantSchema, plantTypes } from "@/features/plants/rules/plant";
-import { paths } from "@/lib/paths";
+import {
+  createPlantSchema,
+  getTypedPlant,
+  plantTypes,
+} from "@/features/plants/rules/plant";
 import { RequestError } from "@/lib/send";
 import type { CreatePlant, Garden, Plant } from "@/types/api";
 
-type PlantFormProps = { garden: Garden; plants: Plant[] };
+type PlantFormProps = {
+  garden: Garden;
+  plants: Plant[];
+  plant?: Plant;
+  onSaved: () => void;
+  onClose: () => void;
+};
 
-export function PlantForm({ garden, plants }: PlantFormProps) {
+export function PlantForm({
+  garden,
+  plants,
+  plant,
+  onSaved,
+  onClose,
+}: PlantFormProps) {
   const { gardenId, totalSurfaceArea } = garden;
-  const router = useRouter();
-  const areaLeft = getAreaLeft(totalSurfaceArea, plants);
-  const { register, handleSubmit, reset, formState } = useForm({
+  const areaLeft = getAreaLeft(totalSurfaceArea, plants, plant?.plantId);
+  const { register, handleSubmit, formState } = useForm({
     resolver: zodResolver(createPlantSchema(areaLeft)),
+    defaultValues: plant && getTypedPlant(plant),
   });
   const { errors } = formState;
-  const save = useAddPlant(gardenId);
-  const { reset: resetSave } = save;
-  const isBusy = save.isPending || save.isSuccess;
-  const buttonLabel = isBusy ? "Saving…" : "Save";
+  const save = useSavePlant(gardenId, plant?.plantId);
+  const title = plant ? "Edit plant" : "Add a plant";
   const isRefused =
     save.error instanceof RequestError && save.error.status === 400;
-  const failure = isRefused
+  const errorMessage = isRefused
     ? "The service refused this plant. Try a slightly smaller area."
     : "We couldn't save this plant. Please try again.";
 
-  useLayoutEffect(
-    () => () => {
-      reset();
-      resetSave();
-    },
-    [reset, resetSave],
-  );
-
   function onSubmit(values: Omit<CreatePlant, "gardenId">) {
-    save.mutate(
-      { ...values, gardenId },
-      { onSuccess: () => router.push(paths.garden(gardenId)) },
-    );
+    save.mutate({ ...values, gardenId }, { onSuccess: onSaved });
   }
 
   return (
-    <form
-      method="post"
-      noValidate
-      autoComplete="off"
+    <Dialog
+      title={title}
+      kind="save"
+      mutation={save}
+      errorMessage={errorMessage}
       onSubmit={handleSubmit(onSubmit)}
-      className="grid gap-4 rounded-2xl bg-white p-4 lg:p-6"
+      onClose={onClose}
     >
       <Field
         label="Name"
@@ -96,15 +96,6 @@ export function PlantForm({ garden, plants }: PlantFormProps) {
           {...register("idealHumidityLevel")}
         />
       </div>
-      {save.isError && <Message kind="failure">{failure}</Message>}
-      <div className="flex gap-3">
-        <Button type="submit" busy={isBusy}>
-          {buttonLabel}
-        </Button>
-        <ButtonLink kind="secondary" href={paths.garden(gardenId)}>
-          Cancel
-        </ButtonLink>
-      </div>
-    </form>
+    </Dialog>
   );
 }

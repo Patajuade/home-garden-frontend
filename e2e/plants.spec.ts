@@ -8,8 +8,11 @@ import {
 import { logIn, message } from "./log-in";
 
 const field = (page: Page, name: string) => page.getByRole("textbox", { name });
-const date = (page: Page) => page.getByLabel("Plantation date").last();
-const save = (page: Page) => page.getByRole("button", { name: "Save" });
+const date = (page: Page) => page.getByLabel("Plantation date");
+const button = (page: Page, name: string) => page.getByRole("button", { name });
+const save = (page: Page) => button(page, "Save");
+const dialog = (page: Page) =>
+  page.getByRole("dialog", { includeHidden: true });
 const plant = (page: Page, name: string) =>
   page.getByRole("row").filter({ hasText: name });
 
@@ -20,8 +23,8 @@ async function openGarden(page: Page, account: Account) {
 }
 
 async function openForm(page: Page) {
-  await page.getByRole("link", { name: "Add a plant" }).click();
-  await expect(page).toHaveTitle("Add a plant - Home Garden");
+  await button(page, "Add a plant").click();
+  await expect(dialog(page)).toHaveAccessibleName("Add a plant");
 }
 
 async function fillIn(page: Page, name: string, area: string) {
@@ -41,14 +44,27 @@ test.describe("the plants of a garden", () => {
     await fillIn(page, "Pumpkin", "2,5");
     await save(page).click();
 
-    await expect(page).toHaveTitle("Garden - Home Garden");
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(button(page, "Add a plant")).toBeFocused();
     await expect(plant(page, "Pumpkin").getByRole("cell")).toHaveText([
       "Cucurbita maxima",
       "Vegetable",
       "20 May 2026",
       "2.5\u00a0m²",
       "70%",
+      "EditDelete",
     ]);
+  });
+
+  test("says when there are none, even if the API answers null", async ({
+    page,
+  }) => {
+    await page.route("/api/gardens/*/plants", (route) =>
+      route.fulfill({ json: null }),
+    );
+    await openGarden(page, await accountWithGarden("Balcony"));
+
+    await expect(page.getByText("No plants yet.")).toBeVisible();
   });
 
   test("shows them in a list on a phone", async ({ page }) => {
@@ -105,12 +121,10 @@ test.describe("the plants of a garden", () => {
     await logIn(page, await existingAccount());
     await expect(page.getByText("No gardens yet.")).toBeVisible();
 
-    for (const page_ of [address, `${address}/plants/new`]) {
-      await page.goto(page_);
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-        "We can't find this garden",
-      );
-    }
+    await page.goto(address);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "We can't find this garden",
+    );
   });
 });
 
@@ -195,12 +209,13 @@ test.describe("adding a plant", () => {
     await expect(field(page, "Name")).toHaveValue("Mint");
   });
 
-  test("opens empty after people leave without saving", async ({ page }) => {
+  test("opens empty after people cancel", async ({ page }) => {
     await openGarden(page, await accountWithGarden("Balcony"));
     await openForm(page);
     await fillIn(page, "Pumpkin", "100");
     await save(page).click();
-    await page.getByRole("link", { name: "Cancel" }).click();
+    await button(page, "Cancel").click();
+    await expect(dialog(page)).toHaveCount(0);
     await openForm(page);
 
     await expect(field(page, "Name")).toHaveValue("");
@@ -211,5 +226,21 @@ test.describe("adding a plant", () => {
     await expect(field(page, "Area needed (m²)")).toHaveAccessibleDescription(
       "",
     );
+  });
+
+  test("closes and forgets when people leave the page", async ({ page }) => {
+    await openGarden(page, await accountWithGarden("Balcony"));
+    await openForm(page);
+    await fillIn(page, "Pumpkin", "2");
+    await page.goBack();
+    await expect(page).toHaveTitle("My gardens - Home Garden");
+    await expect(dialog(page)).toHaveCount(0);
+    await page.goForward();
+    await expect(page).toHaveTitle("Garden - Home Garden");
+    await expect(button(page, "Add a plant")).toBeVisible();
+    await expect(dialog(page)).toHaveCount(0);
+
+    await openForm(page);
+    await expect(field(page, "Name")).toHaveValue("");
   });
 });
