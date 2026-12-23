@@ -7,7 +7,7 @@ import { Field } from "@/components/field";
 import { Message } from "@/components/message";
 import { RadioGroup } from "@/components/radio-group";
 import { useAddPlant } from "@/features/plants/api/add-plant";
-import { getAreaLeft, getAreaToSend } from "@/features/plants/rules/area";
+import { getAreaLeft } from "@/features/plants/rules/area";
 import { createPlantSchema, plantTypes } from "@/features/plants/rules/plant";
 import { paths } from "@/lib/paths";
 import { RequestError } from "@/lib/send";
@@ -42,13 +42,8 @@ export function PlantForm({ garden, plants }: PlantFormProps) {
   );
 
   function onSubmit(values: Omit<CreatePlant, "gardenId">) {
-    const surfaceAreaRequired = getAreaToSend(
-      values.surfaceAreaRequired,
-      totalSurfaceArea,
-      plants,
-    );
     save.mutate(
-      { ...values, gardenId, surfaceAreaRequired },
+      { ...values, gardenId },
       { onSuccess: () => router.push(paths.garden(gardenId)) },
     );
   }

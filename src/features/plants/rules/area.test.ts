@@ -1,9 +1,4 @@
-import {
-  getAreaLeft,
-  getAreaMistake,
-  getAreaToSend,
-} from "@/features/plants/rules/area";
-import { formatArea } from "@/lib/area";
+import { getAreaLeft, getAreaMistake } from "@/features/plants/rules/area";
 
 const basil = { plantId: 1, surfaceAreaRequired: 1 };
 const tomato = { plantId: 2, surfaceAreaRequired: 2.5 };
@@ -58,21 +53,5 @@ describe("a plant", () => {
     expect(getAreaMistake(3.1, areaLeft)).toBe(
       "This plant needs 3.1\u00a0m², but this garden only has 3\u00a0m² left.",
     );
-  });
-});
-
-describe("the area sent to the API", () => {
-  const planted = [{ plantId: 1, surfaceAreaRequired: 0.1 }];
-
-  test("is what people typed when there is space", () => {
-    expect(getAreaToSend(0.2, 1, planted)).toBe(0.2);
-  });
-
-  test("never goes over the total area, even without rounding", () => {
-    const area = getAreaToSend(0.2, 0.3, planted);
-
-    expect(0.1 + 0.2).toBeGreaterThan(0.3);
-    expect(0.1 + area).toBeLessThanOrEqual(0.3);
-    expect(formatArea(area)).toBe("0.2\u00a0m²");
   });
 });

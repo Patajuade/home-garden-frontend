@@ -10,7 +10,7 @@ export function PlantList({ plants }: { plants: Plant[] }) {
       )}
       {plants.length !== 0 && (
         <>
-          <ul className="grid gap-3 md:grid-cols-2 lg:hidden">
+          <ul className="grid auto-rows-fr gap-3 md:grid-cols-2 lg:hidden">
             {plants.map((plant) => (
               <PlantCard key={plant.plantId} plant={plant} />
             ))}

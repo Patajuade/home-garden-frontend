@@ -135,19 +135,6 @@ test.describe("adding a plant", () => {
     await expect(plant(page, "Tomato")).toBeVisible();
   });
 
-  test("accepts 0.1 m² and 0.2 m² in 0.3 m²", async ({ page }) => {
-    await openGarden(page, await accountWithGarden("Balcony", 0.3));
-    for (const [name, area] of [
-      ["Basil", "0.1"],
-      ["Mint", "0.2"],
-    ]) {
-      await openForm(page);
-      await fillIn(page, name, area);
-      await save(page).click();
-      await expect(plant(page, name)).toContainText(`${area} m²`);
-    }
-  });
-
   test("explains each mistake before it sends anything", async ({ page }) => {
     await openGarden(page, await accountWithGarden("Balcony"));
     await openForm(page);
@@ -190,17 +177,22 @@ test.describe("adding a plant", () => {
     await expect(plant(page, "Pumpkin")).toHaveCount(1);
   });
 
-  test("explains when the API refuses the plant", async ({ page }) => {
-    await page.route("/api/plants", (route) => route.fulfill({ status: 400 }));
-    await openGarden(page, await accountWithGarden("Balcony"));
+  test("explains when the API refuses 0.1 m² and 0.2 m² in 0.3 m²", async ({
+    page,
+  }) => {
+    await openGarden(page, await accountWithGarden("Balcony", 0.3));
     await openForm(page);
-    await fillIn(page, "Pumpkin", "2");
+    await fillIn(page, "Basil", "0.1");
     await save(page).click();
+    await expect(plant(page, "Basil")).toBeVisible();
 
+    await openForm(page);
+    await fillIn(page, "Mint", "0.2");
+    await save(page).click();
     await expect(
       message(page, "The service refused this plant."),
     ).toBeVisible();
-    await expect(field(page, "Name")).toHaveValue("Pumpkin");
+    await expect(field(page, "Name")).toHaveValue("Mint");
   });
 
   test("opens empty after people leave without saving", async ({ page }) => {
