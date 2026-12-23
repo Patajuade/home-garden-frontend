@@ -48,6 +48,7 @@ test.describe("the plants of a garden", () => {
       "20 May 2026",
       "2.5\u00a0m²",
       "70%",
+      "EditDelete",
     ]);
   });
 

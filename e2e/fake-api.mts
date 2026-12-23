@@ -13,12 +13,13 @@ const passwords = new Map<string, string>();
 const gardens: (Garden & { owner: string })[] = [];
 const plants: Plant[] = [];
 const failures: string[] = [];
+let lastId = 0;
 const now = "2026-12-23 12:00:00";
 
 createServer(async (request, response) => {
   const answer = (status: number, body: object = {}) => {
     response.writeHead(status, { "Content-Type": "application/json" });
-    response.end(JSON.stringify(body));
+    response.end(status === 204 ? undefined : JSON.stringify(body));
   };
 
   let text = "";
@@ -83,7 +84,7 @@ createServer(async (request, response) => {
       longitude: null,
       locationDescription: null,
       ...(JSON.parse(text) as CreateGarden),
-      gardenId: gardens.length + 1,
+      gardenId: ++lastId,
       createdAt: now,
       updatedAt: now,
       owner,
@@ -101,25 +102,58 @@ createServer(async (request, response) => {
     };
   };
 
+  const [, method, gardenPath] =
+    route.match(/^(PUT|DELETE) \/gardens\/(\d+)$/) ?? [];
+  if (gardenPath) {
+    const garden = gardens.find((one) => one.gardenId === Number(gardenPath));
+    if (!garden) return answer(404);
+    if (garden.owner !== owner) return answer(403);
+    if (method === "PUT") {
+      const empty = {
+        latitude: null,
+        longitude: null,
+        locationDescription: null,
+      };
+      return answer(200, Object.assign(garden, empty, JSON.parse(text)));
+    }
+    gardens.splice(gardens.indexOf(garden), 1);
+    return answer(204);
+  }
+
   const [, listedGarden] = route.match(/^GET \/plants\/garden\/(\d+)$/) ?? [];
   if (listedGarden) {
     const garden = plantsOf(Number(listedGarden));
     return garden ? answer(200, garden.list) : answer(403);
   }
 
-  if (route === "POST /plants") {
+  const [, action, plantPath] =
+    route.match(/^(PUT|DELETE) \/plants\/(\d+)$/) ?? [];
+  const existing = plants.find((one) => one.plantId === Number(plantPath));
+  if (plantPath && !existing) return answer(404);
+  if (existing && !plantsOf(existing.gardenId)) return answer(403);
+
+  if (existing && action === "DELETE") {
+    plants.splice(plants.indexOf(existing), 1);
+    return answer(204);
+  }
+
+  if (route === "POST /plants" || existing) {
     const plant = JSON.parse(text) as CreatePlant;
     const garden = plantsOf(plant.gardenId);
     if (!garden) return answer(403);
 
     let used = plant.surfaceAreaRequired;
-    for (const other of garden.list) used += other.surfaceAreaRequired;
+    for (const other of garden.list) {
+      if (other !== existing) used += other.surfaceAreaRequired;
+    }
     const hasTime = plant.plantationDate.includes("T");
     if (used > garden.total || !hasTime) return answer(400);
 
+    if (existing) return answer(200, Object.assign(existing, plant));
+
     const saved = {
       ...plant,
-      plantId: plants.length + 1,
+      plantId: ++lastId,
       createdAt: now,
       updatedAt: now,
     };

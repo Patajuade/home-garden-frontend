@@ -9,6 +9,7 @@ async function post(path: string, body: string, token?: string) {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!answer.ok) throw new Error(`The fake API answered ${answer.status}`);
+  return answer.json();
 }
 
 export function newAccount() {
@@ -26,11 +27,25 @@ export async function existingAccount() {
   return account;
 }
 
-export async function accountWithGarden(gardenName: string, totalArea = 40) {
+export async function accountWithGarden(
+  gardenName: string,
+  totalArea = 40,
+  plants: { plantName: string; surfaceAreaRequired: number }[] = [],
+) {
   const account = await existingAccount();
   const garden = { gardenName, totalSurfaceArea: totalArea };
   const token = `token of ${account.emailAddress}`;
-  await post("/gardens", JSON.stringify(garden), token);
+  const { gardenId } = await post("/gardens", JSON.stringify(garden), token);
+  for (const plant of plants) {
+    const others = {
+      gardenId,
+      species: "Ocimum basilicum",
+      plantType: "vegetable",
+      plantationDate: "2026-05-12T00:00:00Z",
+      idealHumidityLevel: 60,
+    };
+    await post("/plants", JSON.stringify({ ...others, ...plant }), token);
+  }
   return account;
 }
 
