@@ -176,7 +176,7 @@ The plants of a garden can't need more space than the garden has. It is the main
 - **Editing a plant.** Its old area isn't counted, or it would be there twice.
 - **Shrinking a garden.** It can't become smaller than what its plants use.
 
-The rule is in plain functions, without React or the network. I wrote its tests first. The form for a new plant uses it. The forms to edit a plant and a garden come with the next pull request.
+The rule is in plain functions, without React or the network. I wrote its tests first. The forms for plants and gardens use it.
 
 **Why check it in the app, when the API does too**
 
@@ -337,8 +337,9 @@ Each subject has its own folder: `auth`, `gardens` and `plants`. I follow the [p
 **Gardens and plants work the same way**
 
 - A screen, in `src/app`, asks TanStack Query for the data. It shows `QueryStatus` while the data loads, or when it can't be loaded.
-- The lists and the forms, in `src/features`, receive the data they show as props. Only a form sends something: the change it saves.
-- One garden comes from the list that is already loaded, with the [`select`](https://tanstack.com/query/latest/docs/framework/react/guides/render-optimizations#select) option of TanStack Query. The API isn't asked twice.
+- The lists and the forms, in `src/features`, receive the data they show as props. They only send a change: a form saves, and the list of plants deletes.
+- The same form adds and edits. When it receives a garden or a plant, it opens already filled in.
+- One garden, or one plant, comes from the list that is already loaded, with the [`select`](https://tanstack.com/query/latest/docs/framework/react/guides/render-optimizations#select) option of TanStack Query. The API isn't asked twice.
 
 **Options I rejected**
 
@@ -393,7 +394,8 @@ On a small screen, each plant is a card. From 1024 px, a table makes it easy to 
 **Downsides I accept**
 
 - A hidden page [keeps what people typed](https://nextjs.org/docs/app/guides/preserving-ui-state). Without care, a form left without saving opens again with that text, as if it was saved. So I follow one rule: when people leave a form, it goes back to what is saved. A form that adds something opens empty, and a form that changes something opens already filled in.
-- Someone who leaves a new garden or a new plant without saving has to type it again.
+- The window that confirms a deletion would still be open when people come back. So it closes when they leave.
+- Someone who leaves a form without saving has to type it again.
 
 ### Smaller choices
 
@@ -408,6 +410,7 @@ On a small screen, each plant is a card. From 1024 px, a table makes it easy to 
 | "Try again" after a bug | It empties the memory of TanStack Query, then calls the [`retry`](https://nextjs.org/docs/app/api-reference/file-conventions/error#retry) of Next.js. Without the first step, the same data could cause the same bug again.                                  |
 | 2,5 or 2.5              | The forms accept both, because the keypad of some phones only has a comma.                                                                                                                                                                                   |
 | Examples in the fields  | They are placeholders, so the forms stay short. A placeholder disappears when people type, so it only gives an example. The label stays visible, and a message explains each mistake.                                                                        |
+| Confirming a deletion   | The API can't bring anything back. The window is the [`<dialog>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog) of HTML: it keeps the keyboard inside, and Escape closes it, without a library. "Cancel" is selected first.   |
 | Long texts              | The API has no limit, so a card cuts a long name or description after two lines. The page of the garden shows them in full: opening it works with a mouse, a finger or a keyboard, unlike a tooltip. For new gardens, the form allows 60 and 200 characters. |
 
 ## How I work
