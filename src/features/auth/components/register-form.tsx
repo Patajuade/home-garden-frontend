@@ -54,7 +54,7 @@ export function RegisterForm() {
       await logIn(account);
       window.location.replace(paths.gardens);
     } catch {
-      router.push(paths.loginAfterRegister);
+      router.replace(paths.loginAfterRegister);
     }
   }
 

@@ -309,7 +309,8 @@ test.describe("deleting a garden", () => {
     await expect(title(page)).toHaveText("My gardens");
     await expect(page.getByText("No gardens yet.")).toBeVisible();
     await page.goBack();
-    await expect(title(page)).toHaveText("We can't find this garden");
+    await expect(page).toHaveURL("/");
+    await expect(title(page)).toHaveText("My gardens");
   });
 
   test("never says that the garden is missing on the way", async ({ page }) => {

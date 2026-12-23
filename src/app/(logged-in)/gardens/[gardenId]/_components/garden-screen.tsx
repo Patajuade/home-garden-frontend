@@ -21,7 +21,7 @@ export function GardenScreen({ gardenId }: { gardenId: number }) {
   const plants = usePlants(gardenId);
 
   function leave() {
-    startLeaving(() => router.push(paths.gardens));
+    startLeaving(() => router.replace(paths.gardens));
   }
 
   return (

@@ -77,13 +77,17 @@ test.describe("creating an account", () => {
   }) => {
     const account = newAccount();
     await failNext("POST /auth/login", account);
-    await page.goto("/register");
+    await page.goto("/login");
+    await page.getByRole("link", { name: "Create an account" }).click();
+    await expect(title(page)).toHaveText("Create an account");
     await fillInNew(page, account);
     await button(page, "Create account").click();
 
     await expect(page.getByRole("status")).toHaveText(
       "Your account is ready. You can log in now.",
     );
+    await page.goBack();
+    await expect(page).toHaveURL("/login");
     await fillInAccount(page, account);
     await button(page, "Log in").click();
     await expectMyGardens(page);
