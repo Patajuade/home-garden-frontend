@@ -117,13 +117,11 @@ test.describe("adding a garden", () => {
     await fillIn(page, "Balcony");
     await save(page).click();
     await expect(field(page, "Longitude")).toHaveAccessibleDescription(
-      "For example: -0.0015 Fill in both the latitude and the longitude, or neither",
+      "Fill in both the latitude and the longitude, or neither",
     );
 
     await field(page, "Latitude").clear();
-    await expect(field(page, "Longitude")).toHaveAccessibleDescription(
-      "For example: -0.0015",
-    );
+    await expect(field(page, "Longitude")).toHaveAccessibleDescription("");
   });
 
   test("keeps what people typed when it fails", async ({ page }) => {

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { GardenScreen } from "@/app/(logged-in)/gardens/[gardenId]/_components/garden-screen";
 import { TextLink } from "@/components/text-link";
-import { GardenDetails } from "@/features/gardens/components/garden-details";
 import { paths } from "@/lib/paths";
 
 export const metadata: Metadata = { title: "Garden - Home Garden" };
@@ -16,7 +16,7 @@ export default function GardenPage({
       </p>
       <Suspense>
         {params.then(({ gardenId }) => (
-          <GardenDetails gardenId={gardenId} />
+          <GardenScreen gardenId={Number(gardenId)} />
         ))}
       </Suspense>
     </main>

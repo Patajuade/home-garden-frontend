@@ -1,29 +1,8 @@
-"use client";
-
-import { useGardens } from "@/features/gardens/api/get-gardens";
-import { GardensStatus } from "@/features/gardens/components/gardens-status";
 import { formatCoordinates } from "@/features/gardens/rules/format";
 import { formatArea } from "@/lib/area";
+import type { Garden } from "@/types/api";
 
-export function GardenDetails({ gardenId }: { gardenId: string }) {
-  const { data: gardens, isError, refetch } = useGardens();
-  const garden = gardens?.find((one) => String(one.gardenId) === gardenId);
-
-  if (!gardens) {
-    return <GardensStatus isError={isError} onRetry={() => refetch()} />;
-  }
-
-  if (!garden) {
-    return (
-      <>
-        <h1 className="mb-4 text-3xl font-semibold">
-          We can&apos;t find this garden
-        </h1>
-        <p>It may have been deleted, or it belongs to another account.</p>
-      </>
-    );
-  }
-
+export function GardenDetails({ garden }: { garden: Garden }) {
   const coordinates = formatCoordinates(garden);
 
   return (

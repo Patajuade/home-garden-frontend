@@ -55,7 +55,7 @@ This is the plan: the next pull requests build it, one feature at a time. The [a
 
 ## Decisions
 
-The missing numbers come with the next pull requests.
+Number 9 comes with a next pull request.
 
 ### 1. `main` is protected
 
@@ -176,7 +176,7 @@ The plants of a garden can't need more space than the garden has. It is the main
 - **Editing a plant.** Its old area isn't counted, or it would be there twice.
 - **Shrinking a garden.** It can't become smaller than what its plants use.
 
-The rule is in plain functions, without React or the network. I wrote its tests first. The forms for plants and for editing a garden use it from the next pull requests.
+The rule is in plain functions, without React or the network. I wrote its tests first. The form for a new plant uses it. The forms to edit a plant and a garden come with the next pull request.
 
 **Why check it in the app, when the API does too**
 
@@ -192,7 +192,7 @@ The rule is in plain functions, without React or the network. I wrote its tests 
 
 - The rule exists in two places. If it changes in the API, it has to change here too.
 - The app only knows what it has loaded. If someone adds a plant on another device while a garden shrinks, the garden can end up too small. Only the API could prevent that.
-- For a computer, 0.1 + 0.2 is 0.30000000000000004. The app rounds to the nearest square millimetre, so these two plants fit in 0.3 m². The API doesn't round, and refuses them. The app can't change that.
+- For a computer, 0.1 + 0.2 is 0.30000000000000004. The app rounds to the nearest square millimetre, so it accepts these two plants in 0.3 m². The API doesn't round, and refuses them. The form then says so, and asks for a slightly smaller area. The app could send 0.19999999999999998 instead of 0.2, but I don't want to change what people typed. The real fix is to round in the API.
 
 ### 6. React Hook Form and Zod
 
@@ -262,7 +262,7 @@ There is no Redux and no Zustand. Everything the app has to remember already has
 
 | What the app remembers    | Where                   |
 | ------------------------- | ----------------------- |
-| The gardens               | TanStack Query          |
+| The gardens, the plants   | TanStack Query          |
 | Loading, saving, failures | TanStack Query          |
 | What people type          | The form (decision 6)   |
 | The session               | The cookie (decision 4) |
@@ -308,6 +308,8 @@ People can't open the app without a connection. If the connection drops while th
 
 By default, TanStack Query [waits for the connection](https://tanstack.com/query/latest/docs/framework/react/guides/network-mode) before it sends anything. The button would stay on "Saving…", and someone who closes the page would lose their garden without knowing it. With `networkMode: "always"`, a message shows at once.
 
+The link of each garden has [`prefetch`](https://nextjs.org/docs/app/api-reference/components/link#prefetch): Next.js prepares the page of the garden before the click. If the connection drops, the garden still opens, and its plants have a "Try again" button. Without it, the browser shows its own error page. A test in `e2e/plants.spec.ts` cuts the connection to check this.
+
 **Why**
 
 - No copy of the gardens, with their location, stays on the phone.
@@ -321,6 +323,7 @@ By default, TanStack Query [waits for the connection](https://tanstack.com/query
 **Downsides I accept**
 
 - Someone in a garden without a connection can't open the app.
+- Next.js prepares one page for each garden on the screen, even if nobody opens it.
 
 ### 13. Code grouped by feature
 
@@ -331,6 +334,12 @@ Each subject has its own folder: `auth`, `gardens` and `plants`. I follow the [p
 - Everything about plants is in the same place: the calls, the business rules and the components. Each of the three has its own folder.
 - A feature never imports another one, so I can change one without breaking the others. ESLint checks it.
 
+**Gardens and plants work the same way**
+
+- A screen, in `src/app`, asks TanStack Query for the data. It shows `QueryStatus` while the data loads, or when it can't be loaded.
+- The lists and the forms, in `src/features`, receive the data they show as props. Only a form sends something: the change it saves.
+- One garden comes from the list that is already loaded, with the [`select`](https://tanstack.com/query/latest/docs/framework/react/guides/render-optimizations#select) option of TanStack Query. The API isn't asked twice.
+
 **Options I rejected**
 
 - One folder for each layer, for the whole app. A change about plants would touch several folders.
@@ -339,6 +348,30 @@ Each subject has its own folder: `auth`, `gardens` and `plants`. I follow the [p
 **Downsides I accept**
 
 - The app is small, so some folders only hold a few files.
+
+### 14. A simple design
+
+A green header, white cards, and the humidity in blue. I compared three styles before I wrote the screens.
+
+**Why**
+
+- The target humidity is what people come to read in the garden, so it is the first thing they see.
+- Each colour has one meaning: green for the garden and the main action, blue for water, red for a mistake. A word always says the same thing, because some people can't tell red from green.
+- It is fast: there is no image and no font to download.
+
+**A list on a phone, a table on a computer**
+
+On a small screen, each plant is a card. From 1024 px, a table makes it easy to compare them. Both are in the page and CSS shows only one, so screen readers ignore the other. Turning one table into cards with CSS would be shorter, but [some browsers then stop announcing it as a table](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/display).
+
+**Options I rejected**
+
+- The same style without cards. It takes less space, but the humidity is harder to see.
+- Black and white. The contrast is the strongest, but it feels cold for a family app.
+- A dark theme. Each colour would have to be chosen and checked twice.
+
+**Downsides I accept**
+
+- The plants are written twice in the page.
 
 ### 15. Cache Components
 
@@ -374,6 +407,7 @@ Each subject has its own folder: `auth`, `gardens` and `plants`. I follow the [p
 | `AGENTS.md`             | It gives AI tools my rules for this project. Next.js adds its own: read the documentation of the installed version before writing any code.                                                                                                                  |
 | "Try again" after a bug | It empties the memory of TanStack Query, then calls the [`retry`](https://nextjs.org/docs/app/api-reference/file-conventions/error#retry) of Next.js. Without the first step, the same data could cause the same bug again.                                  |
 | 2,5 or 2.5              | The forms accept both, because the keypad of some phones only has a comma.                                                                                                                                                                                   |
+| Examples in the fields  | They are placeholders, so the forms stay short. A placeholder disappears when people type, so it only gives an example. The label stays visible, and a message explains each mistake.                                                                        |
 | Long texts              | The API has no limit, so a card cuts a long name or description after two lines. The page of the garden shows them in full: opening it works with a mouse, a finger or a keyboard, unlike a tooltip. For new gardens, the form allows 60 and 200 characters. |
 
 ## How I work

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
+import { GardensScreen } from "@/app/(logged-in)/_components/gardens-screen";
 import { ButtonLink } from "@/components/button";
-import { GardenList } from "@/features/gardens/components/garden-list";
 import { paths } from "@/lib/paths";
 
 export const metadata: Metadata = { title: "My gardens - Home Garden" };
@@ -12,7 +12,7 @@ export default function MyGardensPage() {
         <h1 className="text-3xl font-semibold">My gardens</h1>
         <ButtonLink href={paths.addGarden}>Add a garden</ButtonLink>
       </div>
-      <GardenList />
+      <GardensScreen />
     </main>
   );
 }
