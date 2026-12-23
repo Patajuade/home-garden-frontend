@@ -19,7 +19,10 @@ Run these commands before saying that a change is finished, and show their resul
 - Put the business rules in `src/features/<name>/rules`, each with its Jest test.
 - Import each file directly with `@/`. Don't create index files.
 - Next.js keeps the last pages hidden. When people leave a form, reset it to what is saved ([decision 15](README.md#15-cache-components)).
-- Write everything in simple English: code, comments and docs.
+- Don't edit `src/types/api.ts` by hand: `npm run types` writes it.
+- Write everything in simple English, code and docs.
+- Don't write ternaries in JSX, except to choose styles. Put the value in a variable first.
+- Don't write comments in the code. The README gives the reasons.
 - Don't commit, push or open a pull request: I do it myself.
 
 <!-- BEGIN:nextjs-agent-rules -->

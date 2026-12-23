@@ -6,12 +6,14 @@ Home assignment: a web interface to manage gardens and their plants, on top of a
 
 You need [Node.js](https://nodejs.org/) 22.18 or later.
 
+First, start the API. The app looks for it on http://127.0.0.1:3000. To use another address, set `API_URL`. Then run:
+
 ```sh
 npm ci
 npm run dev
 ```
 
-Then open http://localhost:3001. The app doesn't call the API yet: this starts with the next pull request.
+Then open http://localhost:3001, and create an account.
 
 `npm ci` prints long warnings about ESLint 10. [Next.js announces them](https://nextjs.org/docs/app/api-reference/config/eslint), and the app works all the same.
 
@@ -21,8 +23,9 @@ Then open http://localhost:3001. The app doesn't call the API yet: this starts w
 | `npm run lint`                  | Checks the code with ESLint                                  |
 | `npm test`                      | Tests the business rules with Jest                           |
 | `npm run test:e2e`              | Builds the app, then tests it in a real browser (Playwright) |
+| `npm run types`                 | Writes the types of the API again, when the API changes      |
 
-Before the first `npm run test:e2e`, download the browser with `npx playwright install chromium`.
+Before the first `npm run test:e2e`, download the browser with `npx playwright install chromium`. These tests start a small fake API, so they don't need the real one.
 
 ## Architecture
 
@@ -94,6 +97,59 @@ I work alone, so no teammate stops a mistake before it reaches `main`. A [GitHub
 - A Node.js server has to run, and each request makes one more stop.
 - Security fixes come out almost every month, so Next.js has to stay up to date.
 
+### 4. The session in a cookie
+
+When someone logs in, the API gives a token. The Next.js server stores it in a cookie:
+
+| Setting                | Effect                                                    |
+| ---------------------- | --------------------------------------------------------- |
+| `httpOnly`             | The JavaScript of the page can't read the token.          |
+| `Secure`               | Online, the cookie only travels over HTTPS.               |
+| `SameSite=Lax`         | It isn't sent with a change that comes from another site. |
+| Expires after 24 hours | It ends with the token.                                   |
+
+Every request first goes through [`src/proxy.ts`](src/proxy.ts). It refuses a change that comes from another site, and it sends people who aren't logged in to the login page. The API still checks the token at each request.
+
+**Why**
+
+- If a script is ever injected in the page, it can't steal the token.
+- A new page or a new address of the server is protected from the start, because these checks are in one place.
+- Logging in and logging out load the page again, so nothing from the previous person stays in memory. Pages behind the login are sent with `Cache-Control: no-store`, so the "Back" button doesn't show them after logging out.
+
+**Options I rejected**
+
+- `localStorage`. An injected script could read everything in it. [OWASP](https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html#local-storage) says not to store session identifiers there.
+- `SameSite=Strict`. Someone who opens the app from a link on another site would look logged out.
+- Encrypting the cookie. A stolen encrypted cookie works just as well, and the token only holds the id of the user and two dates.
+- Checking the session in each page. The title would show for a moment before the login page, and a new page could forget the check.
+
+**Downsides I accept**
+
+- An injected script can't steal the token, but it could still act while the page is open.
+- The API can't cancel a token. A stolen one works until it expires, even after logging out.
+- `Secure` is off during development, because some versions of Safari refuse such a cookie on `http://localhost`.
+
+### 6. React Hook Form and Zod
+
+[React Hook Form](https://react-hook-form.com) follows what people type, and [Zod](https://zod.dev) holds the rules: what a field accepts, and the message when it doesn't.
+
+**Why**
+
+- About one request in ten fails. Everything people typed stays on the screen, so they can try again.
+- After a mistake, the keyboard focus goes to the first field to correct.
+- The rules are outside the screens, so Jest tests them without a page.
+
+**Options I rejected**
+
+- React alone. It [empties the fields](https://react.dev/reference/react-dom/components/form) after each submission, and here it would do it even when the API fails.
+- The validation of the browser (`required`). Its messages change from one browser to another.
+- TanStack Form. It does about the same, but fewer developers know it.
+
+**Downsides I accept**
+
+- They add about 48 kB of JavaScript to the pages with a form, once compressed. I measured it in a trial app.
+- Some rules are both in the API and in the app. If one changes, the other has to follow.
+
 ### 7. Tailwind CSS and plain HTML
 
 Tailwind CSS gives the style. The rest is plain HTML, such as `<input>`, `<button>` and `<dialog>`, in a few small components of my own.
@@ -134,6 +190,27 @@ Jest tests the business rules, which are plain functions. Playwright tests the s
 - Playwright is slower. The CI has to build the app and download a browser first.
 - When a Playwright test fails, it doesn't say which component is wrong.
 - Jest uses two packages with known vulnerabilities, `glob` and `minimatch`. They only run during the tests, never in the app. The [`overrides`](https://docs.npmjs.com/cli/v11/configuring-npm/package-json#overrides) in `package.json` install the fixed versions, until Jest does it itself.
+
+### 11. Types generated from the API
+
+[Orval](https://orval.dev) reads the OpenAPI document of the API, and writes its types in [`src/types/api.ts`](src/types/api.ts). It only writes the types: I write the requests myself.
+
+**Why**
+
+- If a form forgets a field that the API needs, the build fails.
+- When the API changes, one command updates the types, and TypeScript shows what to correct.
+- Types disappear during the build, so they add nothing to the app.
+
+**Options I rejected**
+
+- Generating the requests too. It would be more than 2,000 lines, and I want to decide what happens after each error.
+- Writing the types by hand. TypeScript would believe a typing mistake.
+- `openapi-typescript`. It [has stopped](https://github.com/openapi-ts/openapi-typescript/issues/2874), even for security fixes.
+
+**Downsides I accept**
+
+- Types check my code, not what the API really sends.
+- Orval installs many packages. They only run during development.
 
 ### 13. Code grouped by feature
 
