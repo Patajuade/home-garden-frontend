@@ -37,6 +37,7 @@ I can't change the API, so I tested it before I chose how to build the app:
 | A request takes about 0.2 to 2 seconds.                                  | Data that is already loaded stays on screen while it refreshes.                           |
 | About one request in ten fails at random.                                | A failed read is sent again. After a failed change, the form keeps what the person typed. |
 | Logging in gives a token that works for 24 hours. Nothing can cancel it. | The JavaScript of the page must never see this token.                                     |
+| It lets a garden shrink below the area that its plants use.              | The app has to refuse it ([decision 5](#5-the-surface-area-rule)).                        |
 
 So the browser only talks to a Next.js server, and only that server talks to the API:
 
@@ -166,6 +167,32 @@ A new password needs at least 15 characters, typed twice. The app refuses the em
 - The API can't change or recover a password. Typing it twice avoids losing the account because of a typing mistake.
 - The list comes from the [100,000 most used passwords](https://github.com/danielmiessler/SecLists/tree/master/Passwords/Common-Credentials) of the British cyber security centre. I only kept the simplest ones of 15 characters or more. A bigger list would refuse more, but every browser would have to download it.
 - The app is the only one to check this: the API accepts 8 characters from anyone who calls it directly.
+
+### 5. The surface area rule
+
+The plants of a garden can't need more space than the garden has. It is the main business rule of the app, and it has three cases:
+
+- **Adding a plant.** It has to fit in the area left. If it doesn't, the message gives both areas.
+- **Editing a plant.** Its old area isn't counted, or it would be there twice.
+- **Shrinking a garden.** It can't become smaller than what its plants use.
+
+The rule is in plain functions, without React or the network. I wrote its tests first. The forms for plants and for editing a garden use it from the next pull requests.
+
+**Why check it in the app, when the API does too**
+
+- The API misses a case: a full garden of 10 m² can shrink to 5 m².
+- The API is slow. The app answers at once.
+
+**Options I rejected**
+
+- Waiting for the answer of the API. The person would wait up to 2 seconds, and shrinking a garden would not be checked.
+- Checking it in the Next.js server. It would have to load the plants again before each change.
+
+**Downsides I accept**
+
+- The rule exists in two places. If it changes in the API, it has to change here too.
+- The app only knows what it has loaded. If someone adds a plant on another device while a garden shrinks, the garden can end up too small. Only the API could prevent that.
+- For a computer, 0.1 + 0.2 is 0.30000000000000004. The app rounds to the nearest square millimetre, so these two plants fit in 0.3 m². The API doesn't round, and refuses them. The app can't change that.
 
 ### 6. React Hook Form and Zod
 
