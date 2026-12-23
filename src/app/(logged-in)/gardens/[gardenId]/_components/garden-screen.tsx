@@ -11,6 +11,7 @@ import { GardenDetails } from "@/features/gardens/components/garden-details";
 import { GardenNotFound } from "@/features/gardens/components/garden-not-found";
 import { getDeletionWarning } from "@/features/gardens/rules/deletion";
 import { usePlants } from "@/features/plants/api/get-plants";
+import { AddPlant } from "@/features/plants/components/add-plant";
 import { PlantList } from "@/features/plants/components/plant-list";
 import { paths } from "@/lib/paths";
 
@@ -52,7 +53,7 @@ export function GardenScreen({ gardenId }: { gardenId: number }) {
               </Button>
             </div>
           </div>
-          <div className="mt-8 mb-3 flex items-center justify-between gap-3">
+          <div className="mt-8 mb-3 flex min-h-11 items-center justify-between gap-3">
             <h2
               ref={plantsTitle}
               tabIndex={-1}
@@ -60,7 +61,9 @@ export function GardenScreen({ gardenId }: { gardenId: number }) {
             >
               Plants
             </h2>
-            <ButtonLink href={paths.addPlant(gardenId)}>Add a plant</ButtonLink>
+            {plants.data && (
+              <AddPlant garden={garden.data} plants={plants.data} />
+            )}
           </div>
           <QueryStatus query={plants} name="the plants" />
           {plants.data && (

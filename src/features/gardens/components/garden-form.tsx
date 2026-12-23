@@ -1,10 +1,7 @@
-"use client";
-
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
 import { useLayoutEffect } from "react";
 import { useForm } from "react-hook-form";
-import { Button, ButtonLink } from "@/components/button";
+import { Button } from "@/components/button";
 import { Field, TextAreaField } from "@/components/field";
 import { Message } from "@/components/message";
 import { useSaveGarden } from "@/features/gardens/api/save-garden";
@@ -12,13 +9,21 @@ import {
   createGardenSchema,
   getTypedGarden,
 } from "@/features/gardens/rules/garden";
-import { paths } from "@/lib/paths";
 import type { CreateGarden, Garden, Plant } from "@/types/api";
 
-type GardenFormProps = { garden?: Garden; plants?: Plant[] };
+type GardenFormProps = {
+  garden?: Garden;
+  plants?: Plant[];
+  onSaved: (garden: Garden) => void;
+  cancel: React.ReactNode;
+};
 
-export function GardenForm({ garden, plants = [] }: GardenFormProps) {
-  const router = useRouter();
+export function GardenForm({
+  garden,
+  plants = [],
+  onSaved,
+  cancel,
+}: GardenFormProps) {
   const { register, handleSubmit, reset, formState } = useForm({
     resolver: zodResolver(createGardenSchema(plants)),
     values: garden && getTypedGarden(garden),
@@ -28,7 +33,6 @@ export function GardenForm({ garden, plants = [] }: GardenFormProps) {
   const save = useSaveGarden(garden?.gardenId);
   const { reset: resetSave } = save;
   const isBusy = save.isPending || save.isSuccess;
-  const cancelPath = garden ? paths.garden(garden.gardenId) : paths.gardens;
   const buttonLabel = isBusy ? "Saving…" : "Save";
 
   const optional = (
@@ -44,9 +48,7 @@ export function GardenForm({ garden, plants = [] }: GardenFormProps) {
   );
 
   function onSubmit(values: CreateGarden) {
-    save.mutate(values, {
-      onSuccess: ({ gardenId }) => router.push(paths.garden(gardenId)),
-    });
+    save.mutate(values, { onSuccess: onSaved });
   }
 
   return (
@@ -55,7 +57,7 @@ export function GardenForm({ garden, plants = [] }: GardenFormProps) {
       noValidate
       autoComplete="off"
       onSubmit={handleSubmit(onSubmit)}
-      className="grid gap-4 rounded-2xl bg-white p-4 lg:p-6"
+      className="grid gap-4"
     >
       <Field
         label="Name"
@@ -105,9 +107,7 @@ export function GardenForm({ garden, plants = [] }: GardenFormProps) {
         <Button type="submit" busy={isBusy}>
           {buttonLabel}
         </Button>
-        <ButtonLink kind="secondary" href={cancelPath}>
-          Cancel
-        </ButtonLink>
+        {cancel}
       </div>
     </form>
   );

@@ -3,10 +3,8 @@ export const paths = {
   login: "/login",
   loginAfterRegister: "/login?account=ready",
   register: "/register",
-  addGarden: "/gardens/new",
   garden: (gardenId: number) => `/gardens/${gardenId}`,
   editGarden: (gardenId: number) => `/gardens/${gardenId}/edit`,
-  addPlant: (gardenId: number) => `/gardens/${gardenId}/plants/new`,
   editPlant: (gardenId: number, plantId: number) =>
     `/gardens/${gardenId}/plants/${plantId}/edit`,
   api: {

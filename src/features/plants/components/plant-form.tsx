@@ -1,8 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
 import { useLayoutEffect } from "react";
 import { useForm } from "react-hook-form";
-import { Button, ButtonLink } from "@/components/button";
+import { Button } from "@/components/button";
 import { Field } from "@/components/field";
 import { Message } from "@/components/message";
 import { RadioGroup } from "@/components/radio-group";
@@ -13,15 +12,25 @@ import {
   getTypedPlant,
   plantTypes,
 } from "@/features/plants/rules/plant";
-import { paths } from "@/lib/paths";
 import { RequestError } from "@/lib/send";
 import type { CreatePlant, Garden, Plant } from "@/types/api";
 
-type PlantFormProps = { garden: Garden; plants: Plant[]; plant?: Plant };
+type PlantFormProps = {
+  garden: Garden;
+  plants: Plant[];
+  plant?: Plant;
+  onSaved: (plant: Plant) => void;
+  cancel: React.ReactNode;
+};
 
-export function PlantForm({ garden, plants, plant }: PlantFormProps) {
+export function PlantForm({
+  garden,
+  plants,
+  plant,
+  onSaved,
+  cancel,
+}: PlantFormProps) {
   const { gardenId, totalSurfaceArea } = garden;
-  const router = useRouter();
   const areaLeft = getAreaLeft(totalSurfaceArea, plants, plant?.plantId);
   const { register, handleSubmit, reset, formState } = useForm({
     resolver: zodResolver(createPlantSchema(areaLeft)),
@@ -48,10 +57,7 @@ export function PlantForm({ garden, plants, plant }: PlantFormProps) {
   );
 
   function onSubmit(values: Omit<CreatePlant, "gardenId">) {
-    save.mutate(
-      { ...values, gardenId },
-      { onSuccess: () => router.push(paths.garden(gardenId)) },
-    );
+    save.mutate({ ...values, gardenId }, { onSuccess: onSaved });
   }
 
   return (
@@ -60,7 +66,7 @@ export function PlantForm({ garden, plants, plant }: PlantFormProps) {
       noValidate
       autoComplete="off"
       onSubmit={handleSubmit(onSubmit)}
-      className="grid gap-4 rounded-2xl bg-white p-4 lg:p-6"
+      className="grid gap-4"
     >
       <Field
         label="Name"
@@ -107,9 +113,7 @@ export function PlantForm({ garden, plants, plant }: PlantFormProps) {
         <Button type="submit" busy={isBusy}>
           {buttonLabel}
         </Button>
-        <ButtonLink kind="secondary" href={paths.garden(gardenId)}>
-          Cancel
-        </ButtonLink>
+        {cancel}
       </div>
     </form>
   );
