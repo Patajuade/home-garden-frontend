@@ -9,13 +9,20 @@ import {
 const email = (page: Page) =>
   page.getByRole("textbox", { name: "Email address" });
 const password = (page: Page) =>
-  page.getByRole("textbox", { name: "Password" });
+  page.getByRole("textbox", { name: "Password", exact: true });
+const confirmPassword = (page: Page) =>
+  page.getByRole("textbox", { name: "Confirm password" });
 const message = (page: Page, text: string) =>
   page.getByRole("alert").filter({ hasText: text });
 
 async function fillIn(page: Page, account: Account) {
   await email(page).fill(account.emailAddress);
   await password(page).fill(account.password);
+}
+
+async function fillInNew(page: Page, account: Account) {
+  await fillIn(page, account);
+  await confirmPassword(page).fill(account.password);
 }
 
 async function logIn(page: Page, account: Account) {
@@ -36,7 +43,7 @@ test.describe("creating an account", () => {
     await page.goto("/");
     await page.getByRole("link", { name: "Create an account" }).click();
     await expect(page).toHaveTitle("Create an account - Home Garden");
-    await fillIn(page, newAccount());
+    await fillInNew(page, newAccount());
     await page.getByRole("button", { name: "Create account" }).click();
 
     await expectMyGardens(page);
@@ -46,7 +53,7 @@ test.describe("creating an account", () => {
     page,
   }) => {
     await page.goto("/register");
-    await fillIn(page, await existingAccount());
+    await fillInNew(page, await existingAccount());
     await page.getByRole("button", { name: "Create account" }).click();
 
     await expect(email(page)).toHaveAccessibleDescription(
@@ -61,7 +68,7 @@ test.describe("creating an account", () => {
     const account = newAccount();
     await failNext("/auth/register", account);
     await page.goto("/register");
-    await fillIn(page, account);
+    await fillInNew(page, account);
     const button = page.getByRole("button", { name: "Create account" });
     await button.click();
 
@@ -81,7 +88,7 @@ test.describe("creating an account", () => {
     const account = newAccount();
     await failNext("/auth/login", account);
     await page.goto("/register");
-    await fillIn(page, account);
+    await fillInNew(page, account);
     await page.getByRole("button", { name: "Create account" }).click();
 
     await expect(page.getByRole("status")).toHaveText(
@@ -95,7 +102,7 @@ test.describe("creating an account", () => {
   test("explains each mistake before it sends anything", async ({ page }) => {
     await page.goto("/register");
     await expect(password(page)).toHaveAccessibleDescription(
-      "8 to 72 characters",
+      "At least 15 characters. Three or four words work well.",
     );
     await page.getByRole("button", { name: "Create account" }).click();
 
@@ -103,9 +110,24 @@ test.describe("creating an account", () => {
       "Enter an email address, like name@example.com",
     );
     await expect(password(page)).toHaveAccessibleDescription(
-      "8 to 72 characters Use 8 to 72 characters",
+      "At least 15 characters. Three or four words work well. Use at least 15 characters",
     );
     await expect(email(page)).toBeFocused();
+  });
+
+  test("checks that the two passwords are the same", async ({ page }) => {
+    const account = newAccount();
+    await page.goto("/register");
+    await fillInNew(page, account);
+    await password(page).fill("tomatoes like the son");
+    await page.getByRole("button", { name: "Create account" }).click();
+
+    await expect(confirmPassword(page)).toHaveAccessibleDescription(
+      "The two passwords are different",
+    );
+
+    await password(page).fill(account.password);
+    await expect(confirmPassword(page)).toHaveAccessibleDescription("");
   });
 });
 

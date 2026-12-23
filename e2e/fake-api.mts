@@ -19,7 +19,11 @@ createServer(async (request, response) => {
     return answer(200);
   }
 
-  const { emailAddress, password } = JSON.parse(text) as LoginRequest;
+  const { emailAddress, password, ...others } = JSON.parse(
+    text,
+  ) as LoginRequest;
+  if (Object.keys(others).length > 0) return answer(400);
+
   const failure = failures.indexOf(`${request.url} ${emailAddress}`);
   if (failure !== -1) {
     failures.splice(failure, 1);

@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { commonPasswords } from "@/features/auth/rules/common-passwords";
 
 const emailAddress = z.email("Enter an email address, like name@example.com");
 
@@ -7,15 +8,32 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Enter your password"),
 });
 
-const passwordMessage = "Use 8 to 72 characters";
+const MAX_PASSWORD_BYTES = 72;
 
-export const registerSchema = z.object({
-  emailAddress,
-  password: z
-    .string()
-    .min(8, passwordMessage)
-    .refine(
-      (password) => new TextEncoder().encode(password).length <= 72,
-      passwordMessage,
-    ),
-});
+const sizeInBytes = (text: string) => new TextEncoder().encode(text).length;
+
+const newPassword = z
+  .string()
+  .min(15, "Use at least 15 characters")
+  .refine(
+    (password) => sizeInBytes(password) <= MAX_PASSWORD_BYTES,
+    "This password is too long",
+  )
+  .refine(
+    (password) => !commonPasswords.includes(password.toLowerCase()),
+    "This password is too easy to guess",
+  );
+
+export const registerSchema = z
+  .object({ emailAddress, password: newPassword, confirmPassword: z.string() })
+  .refine(
+    ({ emailAddress, password }) =>
+      password.toLowerCase() !== emailAddress.toLowerCase(),
+    { path: ["password"], message: "Don't use your email address" },
+  )
+  .refine(({ password, confirmPassword }) => password === confirmPassword, {
+    path: ["confirmPassword"],
+    message: "The two passwords are different",
+  });
+
+export type RegisterValues = z.infer<typeof registerSchema>;

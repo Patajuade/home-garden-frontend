@@ -3,18 +3,47 @@ import { loginSchema, registerSchema } from "@/features/auth/rules/account";
 const emailAddress = "sam@example.com";
 
 describe("creating an account", () => {
-  const accepts = (password: string) =>
-    registerSchema.safeParse({ emailAddress, password }).success;
+  const mistakes = (password: string, confirmPassword = password) => {
+    const values = { emailAddress, password, confirmPassword };
+    const issues = registerSchema.safeParse(values).error?.issues ?? [];
+    return issues.map(({ path, message }) => `${path}: ${message}`);
+  };
 
   test.each([
-    ["7 characters", "a".repeat(7), false],
-    ["8 characters", "a".repeat(8), true],
-    ["72 characters", "a".repeat(72), true],
-    ["73 characters", "a".repeat(73), false],
-    ["36 accented letters, so 72 bytes", "é".repeat(36), true],
-    ["37 accented letters, so 74 bytes", "é".repeat(37), false],
-  ])("password with %s", (_, password, expected) => {
-    expect(accepts(password)).toBe(expected);
+    ["14 characters", "ab".repeat(7), ["password: Use at least 15 characters"]],
+    ["15 characters", "abc".repeat(5), []],
+    ["72 characters", "ab".repeat(36), []],
+    [
+      "73 characters",
+      "ab".repeat(36) + "a",
+      ["password: This password is too long"],
+    ],
+    ["36 accented letters, so 72 bytes", "é".repeat(36), []],
+    [
+      "37 accented letters, so 74 bytes",
+      "é".repeat(37),
+      ["password: This password is too long"],
+    ],
+    [
+      "a common choice",
+      "Password123456789",
+      ["password: This password is too easy to guess"],
+    ],
+    ["only simple words", "tomatoes like the sun", []],
+  ])("a password with %s", (_, password, expected) => {
+    expect(mistakes(password)).toEqual(expected);
+  });
+
+  test("refuses the email address as a password", () => {
+    expect(mistakes("Sam@Example.com")).toEqual([
+      "password: Don't use your email address",
+    ]);
+  });
+
+  test("refuses two different passwords", () => {
+    expect(mistakes("tomatoes like the sun", "tomatoes like the son")).toEqual([
+      "confirmPassword: The two passwords are different",
+    ]);
   });
 });
 

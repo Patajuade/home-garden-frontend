@@ -10,20 +10,23 @@ import { Field } from "@/components/field";
 import { Message } from "@/components/message";
 import { logIn } from "@/features/auth/api/log-in";
 import { register as createAccount } from "@/features/auth/api/register";
-import { registerSchema } from "@/features/auth/rules/account";
+import {
+  registerSchema,
+  type RegisterValues,
+} from "@/features/auth/rules/account";
+import { paths } from "@/lib/paths";
 import { RequestError } from "@/lib/send";
-import type { LoginRequest } from "@/types/api";
 
 export function RegisterForm() {
   const router = useRouter();
   const { register, handleSubmit, setError, reset, formState } =
-    useForm<LoginRequest>({ resolver: zodResolver(registerSchema) });
+    useForm<RegisterValues>({ resolver: zodResolver(registerSchema) });
   const { errors, isSubmitting, isSubmitSuccessful } = formState;
   const isBusy = isSubmitting || isSubmitSuccessful;
   const buttonLabel = isBusy ? "Creating your account…" : "Create account";
 
   const logInLink = (
-    <Link href="/login" className="underline underline-offset-4">
+    <Link href={paths.login} className="underline underline-offset-4">
       Log in
     </Link>
   );
@@ -35,9 +38,10 @@ export function RegisterForm() {
 
   useLayoutEffect(() => () => reset(), [reset]);
 
-  async function onSubmit(values: LoginRequest) {
+  async function onSubmit({ emailAddress, password }: RegisterValues) {
+    const account = { emailAddress, password };
     try {
-      await createAccount(values);
+      await createAccount(account);
     } catch (error) {
       if (error instanceof RequestError && error.status === 409) {
         setError("emailAddress", { type: "taken" }, { shouldFocus: true });
@@ -50,10 +54,10 @@ export function RegisterForm() {
     }
 
     try {
-      await logIn(values);
-      window.location.replace("/");
+      await logIn(account);
+      window.location.replace(paths.gardens);
     } catch {
-      router.push("/login?account=ready");
+      router.push(paths.loginAfterRegister);
     }
   }
 
@@ -73,11 +77,18 @@ export function RegisterForm() {
       />
       <Field
         label="Password"
-        hint="8 to 72 characters"
+        hint="At least 15 characters. Three or four words work well."
         type="password"
         autoComplete="new-password"
         error={errors.password?.message}
-        {...register("password")}
+        {...register("password", { deps: "confirmPassword" })}
+      />
+      <Field
+        label="Confirm password"
+        type="password"
+        autoComplete="new-password"
+        error={errors.confirmPassword?.message}
+        {...register("confirmPassword")}
       />
       {errors.root && <Message kind="failure">{errors.root.message}</Message>}
       <Button type="submit" busy={isBusy}>

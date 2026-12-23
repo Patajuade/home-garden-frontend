@@ -10,7 +10,7 @@ async function post(path: string, body: string) {
 export function newAccount() {
   return {
     emailAddress: `${randomUUID()}@example.com`,
-    password: "a good password",
+    password: "tomatoes like the sun",
   };
 }
 
