@@ -20,10 +20,6 @@ export function PlantList({ garden, plants, onDeleted }: PlantListProps) {
   const plantToEdit = plants.find(({ plantId }) => plantId === idToEdit);
   const plantToDelete = plants.find(({ plantId }) => plantId === idToDelete);
 
-  function closeForm() {
-    setIdToEdit(undefined);
-  }
-
   function closeDeletion() {
     setIdToDelete(undefined);
   }
@@ -73,8 +69,7 @@ export function PlantList({ garden, plants, onDeleted }: PlantListProps) {
           garden={garden}
           plants={plants}
           plant={plantToEdit}
-          onSaved={closeForm}
-          onClose={closeForm}
+          onClose={() => setIdToEdit(undefined)}
         />
       )}
       {plantToDelete && (

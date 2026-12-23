@@ -8,10 +8,6 @@ type AddPlantProps = { garden: Garden; plants: Plant[] };
 export function AddPlant({ garden, plants }: AddPlantProps) {
   const [isOpen, setIsOpen] = useState(false);
 
-  function close() {
-    setIsOpen(false);
-  }
-
   return (
     <>
       <Button type="button" onClick={() => setIsOpen(true)}>
@@ -21,8 +17,7 @@ export function AddPlant({ garden, plants }: AddPlantProps) {
         <PlantForm
           garden={garden}
           plants={plants}
-          onSaved={close}
-          onClose={close}
+          onClose={() => setIsOpen(false)}
         />
       )}
     </>

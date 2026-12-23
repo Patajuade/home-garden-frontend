@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { Dialog } from "@/components/dialog";
-import { Field, TextAreaField } from "@/components/field";
+import { Field } from "@/components/field";
 import { useSaveGarden } from "@/features/gardens/api/save-garden";
 import {
   createGardenSchema,
@@ -12,15 +12,15 @@ import type { CreateGarden, Garden, Plant } from "@/types/api";
 type GardenFormProps = {
   garden?: Garden;
   plants?: Plant[];
-  onSaved: (garden: Garden) => void;
   onClose: () => void;
+  onSaved?: (garden: Garden) => void;
 };
 
 export function GardenForm({
   garden,
   plants = [],
-  onSaved,
   onClose,
+  onSaved = onClose,
 }: GardenFormProps) {
   const { register, handleSubmit, formState } = useForm({
     resolver: zodResolver(createGardenSchema(plants)),
@@ -64,7 +64,7 @@ export function GardenForm({
         <legend className="mb-3 text-lg font-semibold">
           Location {optional}
         </legend>
-        <TextAreaField
+        <Field
           label="Description"
           placeholder="Behind the house"
           rows={3}
