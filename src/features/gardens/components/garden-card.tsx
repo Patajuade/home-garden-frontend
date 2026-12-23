@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { KeyFigure } from "@/components/key-figure";
-import { formatArea, formatCoordinates } from "@/features/gardens/rules/format";
+import { formatCoordinates } from "@/features/gardens/rules/format";
+import { formatArea } from "@/lib/area";
 import { paths } from "@/lib/paths";
 import type { Garden } from "@/types/api";
 
