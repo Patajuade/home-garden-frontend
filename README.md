@@ -4,7 +4,7 @@ Home assignment: a web interface to manage gardens and their plants, on top of a
 
 ## Getting started
 
-You need [Node.js](https://nodejs.org/) 22.18 or later.
+You need [Node.js](https://nodejs.org/) 22.18 or later. With `nvm` or `fnm`, run `nvm use` or `fnm use`: the `.nvmrc` file gives the version.
 
 First, start the API. The app looks for it on http://127.0.0.1:3000. To use another address, set `API_URL`. Then run:
 
@@ -341,7 +341,7 @@ Each subject has its own folder: `auth`, `gardens` and `plants`. I follow the [p
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Prettier                | The code has a single style, so a diff only shows real changes.                                                                                                                                                             |
 | `.gitattributes`        | Without it, the formatting check fails on Windows.                                                                                                                                                                          |
-| Node.js 26 in the CI    | It is the current LTS version. The app also runs on versions 22 and 24.                                                                                                                                                     |
+| Node.js 26              | It is the current LTS version. `.nvmrc` gives it to the CI and to my computer, so both run the same one. The app also runs on versions 22 and 24.                                                                           |
 | Port 3001               | The API already uses port 3000.                                                                                                                                                                                             |
 | TypeScript 5            | Next.js installs this version. The ESLint rules for TypeScript don't accept version 7 yet.                                                                                                                                  |
 | `AGENTS.md`             | It gives AI tools my rules for this project. Next.js adds its own: read the documentation of the installed version before writing any code.                                                                                 |
