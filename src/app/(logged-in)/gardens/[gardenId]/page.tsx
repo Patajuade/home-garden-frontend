@@ -10,7 +10,7 @@ export default function GardenPage({
   params,
 }: PageProps<"/gardens/[gardenId]">) {
   return (
-    <main className="mx-auto max-w-5xl px-4 py-6 lg:py-10">
+    <>
       <p className="mb-4">
         <TextLink href={paths.gardens}>Back to my gardens</TextLink>
       </p>
@@ -19,6 +19,6 @@ export default function GardenPage({
           <GardenScreen gardenId={Number(gardenId)} />
         ))}
       </Suspense>
-    </main>
+    </>
   );
 }

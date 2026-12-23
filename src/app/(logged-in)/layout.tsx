@@ -10,7 +10,7 @@ export default function LoggedInLayout({ children }: LayoutProps<"/">) {
       <Header>
         <LogOutButton />
       </Header>
-      {children}
+      <main className="mx-auto max-w-5xl px-4 py-6 lg:py-10">{children}</main>
     </Providers>
   );
 }
