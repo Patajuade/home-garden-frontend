@@ -1,0 +1,19 @@
+const styles = {
+  success: "border-green-800 bg-green-50 text-green-900",
+  failure: "border-red-700 bg-red-50 text-red-800",
+};
+
+type MessageProps = {
+  kind: keyof typeof styles;
+  children: React.ReactNode;
+};
+
+export function Message({ kind, children }: MessageProps) {
+  const role = kind === "failure" ? "alert" : "status";
+
+  return (
+    <p role={role} className={`rounded-xl border px-3 py-2 ${styles[kind]}`}>
+      {children}
+    </p>
+  );
+}
