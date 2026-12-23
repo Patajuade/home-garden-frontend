@@ -67,7 +67,7 @@ src/
       api/
       components/
       rules/
-  lib/            the shared tools: sending requests, the session cookie, calling the API
+  lib/            the shared tools: sending requests, the session cookie, calling the API, the routes
   types/          the types generated from the OpenAPI document
 ```
 
