@@ -8,6 +8,7 @@ export const paths = {
     login: "/api/login",
     logout: "/api/logout",
     register: "/api/register",
+    me: "/api/me",
     gardens: "/api/gardens",
     garden: (gardenId: number) => `/api/gardens/${gardenId}`,
     gardenPlants: (gardenId: number) => `/api/gardens/${gardenId}/plants`,

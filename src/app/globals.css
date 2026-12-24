@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
 @layer base {
-  :focus-visible {
+  :focus-visible,
+  [popover] :focus-visible {
     outline: 3px solid var(--color-sky-700);
     outline-offset: 2px;
   }

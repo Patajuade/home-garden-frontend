@@ -12,6 +12,7 @@ import {
   fillInAccount,
   hold,
   logIn,
+  logOut,
   message,
   password,
   title,
@@ -208,6 +209,48 @@ test.describe("logging in", () => {
   });
 });
 
+test.describe("the account", () => {
+  test("shows who is logged in", async ({ page }) => {
+    const account = newAccount();
+    await page.goto("/register");
+    await field(page, "First name").fill("Sam");
+    await field(page, "Last name").fill("Green");
+    await fillInNew(page, account);
+    await button(page, "Create account").click();
+    await expectMyGardens(page);
+    await button(page, "Your account").click();
+
+    await expect(page.getByText("Sam Green")).toBeVisible();
+    await expect(page.getByText(account.emailAddress)).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(page.getByText("Sam Green")).toBeHidden();
+    await expect(button(page, "Your account")).toBeFocused();
+  });
+
+  test("only shows the email address when there is no name", async ({
+    page,
+  }) => {
+    const account = await existingAccount();
+    await logIn(page, account);
+    await button(page, "Your account").click();
+
+    await expect(page.locator("[popover]")).toHaveText(
+      `Finished loading your account.${account.emailAddress}Log out`,
+    );
+  });
+
+  test("lets people log out when it can't be loaded", async ({ page }) => {
+    await page.route("/api/me", (route) => route.fulfill({ status: 400 }));
+    await logIn(page, await existingAccount());
+    await button(page, "Your account").click();
+    await expect(message(page, "We couldn't load your account.")).toBeVisible();
+    await button(page, "Log out").click();
+
+    await expect(page).toHaveURL("/login");
+  });
+});
+
 test.describe("the session", () => {
   test("is in a cookie that JavaScript can't read", async ({
     page,
@@ -238,7 +281,7 @@ test.describe("the session", () => {
 
   test("ends when people log out", async ({ page, context }) => {
     await logIn(page, await existingAccount());
-    await button(page, "Log out").click();
+    await logOut(page);
 
     await expect(page).toHaveURL("/login");
     expect(await context.cookies()).toEqual([]);

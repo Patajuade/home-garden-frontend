@@ -70,6 +70,11 @@ const screens: Record<string, (page: Page) => Promise<void>> = {
     await logIn(page, await accountWithGarden(longName));
     await expect(page.getByRole("listitem")).toBeVisible();
   },
+  "the account": async (page) => {
+    await logIn(page, await existingAccount());
+    await button(page, "Your account").click();
+    await expect(page.getByText("@example.com")).toBeVisible();
+  },
   "the window to add a garden after a mistake": async (page) => {
     await logIn(page, await existingAccount());
     await expect(page.getByText("No gardens yet.")).toBeVisible();

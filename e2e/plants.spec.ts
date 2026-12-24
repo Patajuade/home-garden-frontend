@@ -10,6 +10,7 @@ import {
   dialog,
   field,
   logIn,
+  logOut,
   message,
   openGarden,
   plant,
@@ -95,7 +96,7 @@ test.describe("the plants of a garden", () => {
   test("can't be seen by another account", async ({ page }) => {
     await openGarden(page, await accountWithGarden("Balcony"));
     const address = page.url();
-    await button(page, "Log out").click();
+    await logOut(page);
     await expect(page).toHaveURL("/login");
     await logIn(page, await existingAccount());
     await expect(page.getByText("No gardens yet.")).toBeVisible();
