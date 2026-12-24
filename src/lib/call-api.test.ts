@@ -34,7 +34,7 @@ test("answers 502 when the API can't be reached", async () => {
   expect(log.mock.lastCall).toEqual(["GET /gardens", error]);
 });
 
-test("answers 502 when the API takes too long", async () => {
+test("answers 504 when the API takes too long", async () => {
   jest.spyOn(AbortSignal, "timeout").mockReturnValue(AbortSignal.abort());
   fetchMock.mockImplementation(async (_, options) => {
     options?.signal?.throwIfAborted();
@@ -43,5 +43,5 @@ test("answers 502 when the API takes too long", async () => {
 
   const answer = await callApi("/gardens");
 
-  expect(answer.status).toBe(502);
+  expect(answer.status).toBe(504);
 });

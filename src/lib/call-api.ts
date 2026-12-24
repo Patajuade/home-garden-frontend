@@ -10,18 +10,19 @@ export async function callApi(path: string, options: Options = {}) {
   const headers = new Headers();
   if (body) headers.set("Content-Type", "application/json");
   if (token) headers.set("Authorization", `Bearer ${token}`);
+  const signal = AbortSignal.timeout(TIMEOUT_MS);
 
   try {
     const answer = await fetch(API_URL + path, {
       method,
       body,
       headers,
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal,
     });
     if (!answer.ok) console.error(`${method} ${path}`, answer.status);
     return answer;
   } catch (error) {
     console.error(`${method} ${path}`, error);
-    return new Response(null, { status: 502 });
+    return new Response(null, { status: signal.aborted ? 504 : 502 });
   }
 }

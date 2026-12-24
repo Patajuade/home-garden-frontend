@@ -6,7 +6,7 @@ export const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
 export const field = (page: Page, name: string) =>
   page.getByRole("textbox", { name });
-export const date = (page: Page) => page.getByLabel("Plantation date");
+export const date = (page: Page) => page.getByLabel("Planting date");
 export const email = (page: Page) => field(page, "Email address");
 export const password = (page: Page) =>
   page.getByRole("textbox", { name: "Password", exact: true });

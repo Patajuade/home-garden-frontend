@@ -22,7 +22,7 @@ Run these commands before saying that a change is finished, and show their resul
 - Don't edit `src/types/api.ts` by hand: `npm run types` writes it.
 - Write everything in simple English, code and docs.
 - Don't write ternaries in JSX, except to choose styles. Put the value in a variable first.
-- Don't write comments in the code. The README gives the reasons.
+- Don't write comments in the code: the README gives the reasons. The only exception is one line that says why, where the code would surprise a reader.
 - Don't commit, push or open a pull request: I do it myself.
 
 <!-- BEGIN:nextjs-agent-rules -->

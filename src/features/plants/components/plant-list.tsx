@@ -32,6 +32,7 @@ export function PlantList({ garden, plants, onDeleted }: PlantListProps) {
   function deletePlant(plantId: number) {
     deletion.mutate(plantId, {
       onSuccess: () => {
+        // A window moves the focus when it closes, so close it first.
         flushSync(closeDeletion);
         onDeleted();
       },

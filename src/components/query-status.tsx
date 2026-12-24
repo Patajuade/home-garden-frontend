@@ -4,6 +4,10 @@ import { Button } from "@/components/button";
 type QueryStatusProps = { query: UseQueryResult; name: string };
 
 export function QueryStatus({ query, name }: QueryStatusProps) {
+  const errorMessage = query.isLoadingError
+    ? `We couldn't load ${name}.`
+    : `We couldn't refresh ${name}. What you see may be out of date.`;
+
   return (
     <>
       <div role="status">
@@ -14,18 +18,20 @@ export function QueryStatus({ query, name }: QueryStatusProps) {
           <p className="sr-only">{`Finished loading ${name}.`}</p>
         )}
       </div>
-      <div role="alert">
-        {query.isLoadingError && (
-          <div className="rounded-2xl bg-white p-4">
-            <p className="mb-3">{`We couldn't load ${name}.`}</p>
-            <Button
-              type="button"
-              kind="secondary"
-              onClick={() => query.refetch()}
-            >
-              Try again
-            </Button>
-          </div>
+      <div className={query.isError ? "mb-3 rounded-2xl bg-white p-4" : ""}>
+        <div role="alert">
+          {query.isError && <p className="mb-3">{errorMessage}</p>}
+        </div>
+        {query.isError && (
+          <Button
+            type="button"
+            kind="secondary"
+            busy={query.isFetching}
+            busyLabel="Trying again…"
+            onClick={() => query.refetch()}
+          >
+            Try again
+          </Button>
         )}
       </div>
     </>
