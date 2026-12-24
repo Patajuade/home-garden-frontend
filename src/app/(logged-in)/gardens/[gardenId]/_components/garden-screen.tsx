@@ -7,10 +7,12 @@ import { useGarden } from "@/features/gardens/api/get-gardens";
 import { DeleteGarden } from "@/features/gardens/components/delete-garden";
 import { EditGarden } from "@/features/gardens/components/edit-garden";
 import { GardenDetails } from "@/features/gardens/components/garden-details";
+import { GardenDetailsSkeleton } from "@/features/gardens/components/garden-details-skeleton";
 import { GardenNotFound } from "@/features/gardens/components/garden-not-found";
 import { usePlants } from "@/features/plants/api/get-plants";
 import { AddPlant } from "@/features/plants/components/add-plant";
 import { PlantList } from "@/features/plants/components/plant-list";
+import { PlantListSkeleton } from "@/features/plants/components/plant-list-skeleton";
 import { formatAreaUse } from "@/features/plants/rules/area";
 import { paths } from "@/lib/paths";
 
@@ -29,7 +31,11 @@ export function GardenScreen({ gardenId }: { gardenId: number }) {
   return (
     <>
       <title>{`${name} - Home Garden`}</title>
-      <QueryStatus query={garden} name="this garden" />
+      <QueryStatus
+        query={garden}
+        name="this garden"
+        skeleton={<GardenDetailsSkeleton />}
+      />
       {garden.data === null && !isLeaving && <GardenNotFound />}
       {garden.data && (
         <>
@@ -67,7 +73,11 @@ export function GardenScreen({ gardenId }: { gardenId: number }) {
               <AddPlant garden={garden.data} plants={plants.data} />
             )}
           </div>
-          <QueryStatus query={plants} name="the plants" />
+          <QueryStatus
+            query={plants}
+            name="the plants"
+            skeleton={<PlantListSkeleton />}
+          />
           {plants.data && (
             <PlantList
               garden={garden.data}
