@@ -1,4 +1,5 @@
 import {
+  getTypedUser,
   loginSchema,
   registerSchema,
   userSchema,
@@ -108,4 +109,14 @@ describe("logging in", () => {
 
     expect(result.error?.issues[0].message).toBe("Enter your password");
   });
+});
+
+test.each([
+  { firstName: "Sam", lastName: "Green", age: 41 },
+  { firstName: null, lastName: null, age: null },
+])("saves the same account when people change nothing: %j", (details) => {
+  const values = { ...details, emailAddress };
+  const user = { ...values, userId: 1, createdAt: "", updatedAt: "" };
+
+  expect(userSchema.parse(getTypedUser(user))).toEqual(values);
 });
