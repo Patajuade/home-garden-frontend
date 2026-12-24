@@ -68,7 +68,7 @@ export function PlantForm({ garden, plants, plant, onClose }: PlantFormProps) {
         {...register("plantType")}
       />
       <Field
-        label="Plantation date"
+        label="Planting date"
         type="date"
         error={errors.plantationDate?.message}
         {...register("plantationDate")}
