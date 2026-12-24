@@ -1,12 +1,12 @@
 import * as z from "zod";
 import { getAreaMistake } from "@/features/gardens/rules/area";
 import type { PlantArea } from "@/lib/area";
-import { parseNumber } from "@/lib/parse-number";
 import {
   numberBetween,
+  optionalNumber,
+  optionalText,
   typedArea,
   typedName,
-  typedText,
 } from "@/lib/typed-values";
 import type { Garden } from "@/types/api";
 
@@ -14,10 +14,7 @@ const locationMessage =
   "Fill in both the latitude and the longitude, or neither";
 
 function typedCoordinate(limit: number) {
-  return z
-    .string()
-    .transform((text) => (text.trim() === "" ? null : parseNumber(text)))
-    .pipe(numberBetween(-limit, limit).nullable());
+  return optionalNumber.pipe(numberBetween(-limit, limit).nullable());
 }
 
 export function createGardenSchema(plants: PlantArea[]) {
@@ -28,7 +25,7 @@ export function createGardenSchema(plants: PlantArea[]) {
         (area) => !getAreaMistake(area, plants),
         { error: ({ input }) => getAreaMistake(Number(input), plants) },
       ),
-      locationDescription: typedText(200).transform((text) => text || null),
+      locationDescription: optionalText(200),
       latitude: typedCoordinate(90),
       longitude: typedCoordinate(180),
     })

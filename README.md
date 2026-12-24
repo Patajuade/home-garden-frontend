@@ -47,6 +47,8 @@ Before the first `npm run test:e2e`, download the browser with `npx playwright i
 
 ## Architecture
 
+When two goals pulled in different directions, I chose in this order: safe, then fast, then easy for everyone to use.
+
 I can't change the API, so I tested it before I chose how to build the app:
 
 | What the API does                                                        | What it means for the app                                                                 |
@@ -69,7 +71,37 @@ flowchart LR
 - **Changing data.** The form checks the values first, so a mistake shows at once. The request then takes the same path, and the browser reloads the data that changed.
 - **Logging in.** The API answers with a token. The server puts it in a cookie that the JavaScript of the page can't read.
 
-The [architecture decision](docs/decisions/0001-architecture.md) gives the details: the folders, the rules for the code, and the other options.
+### How the code is organised
+
+The code is grouped by feature. Each feature has three layers, and each layer has one job:
+
+```text
+src/
+  app/            the pages, each one with its screen in _components
+    api/          the addresses that the browser calls
+  features/       auth, gardens and plants, each one with:
+    components/   the interface: the forms and the lists
+    rules/        the business rules, without React or the network
+    api/          the requests, and what TanStack Query keeps
+  components/     the shared pieces: Button, Field, Dialog…
+  lib/            the shared tools: the session, the call to the API, the sum of the areas…
+  types/          the types generated from the API
+```
+
+Imports only go one way: `app` uses `features`, which use `components`, `lib` and `types`. A feature never imports another one: when a page needs two of them, its screen puts them together. ESLint refuses the rest.
+
+So each change has its place:
+
+| To change                                       | Go to                                                 |
+| ----------------------------------------------- | ----------------------------------------------------- |
+| A business rule, or the message of a mistake    | `rules`, in the feature. Its Jest test is next to it. |
+| What people see                                 | `components`, in the feature                          |
+| How the data is loaded, saved or refreshed      | `api`, in the feature                                 |
+| A new try after a failure, the end of a session | [`src/lib/query-client.ts`](src/lib/query-client.ts)  |
+| What the server sends to the API                | [`src/lib/call-api.ts`](src/lib/call-api.ts)          |
+| Who can open a page                             | [`src/proxy.ts`](src/proxy.ts)                        |
+
+The [architecture decision](docs/decisions/0001-architecture.md) compares this structure with the other options, and gives its good and bad sides.
 
 ## Decisions
 
@@ -130,6 +162,8 @@ Three kinds of requests are never sent again by the app:
 - A request without an answer after 10 seconds. With four tries, the message would only show after 47 seconds.
 - A change. If only the answer got lost, a second try would create the same garden twice.
 
+Each time people open a page, its data is loaded again behind what is already on the screen. This is the [default of TanStack Query](https://tanstack.com/query/latest/docs/framework/react/guides/important-defaults), and I kept it: a change made on another device shows up.
+
 When the app can't refresh what it shows, the old data stays on the screen. A message says that it may be out of date.
 
 When the session ends, the server deletes the cookie, and the browser opens the login page. This is in one place, [`src/lib/query-client.ts`](src/lib/query-client.ts), for every request.
@@ -139,6 +173,7 @@ When the session ends, the server deletes the cookie, and the browser opens the 
 - Loading the data on the server, as Next.js does by default. Coming back to a page would mean waiting for the API again.
 - SWR. It is smaller, but it shows the error as soon as a read fails, and only tries again a few seconds later.
 - `useEffect` and `fetch`. I would have to write the memory and the new tries myself.
+- Showing a change before the API accepts it, which is called an [optimistic update](https://tanstack.com/query/latest/docs/framework/react/guides/optimistic-updates). About one change in ten fails, so a new plant could appear, then disappear. I prefer a short wait, with a button that says "Saving…".
 
 **Downsides I accept**
 
@@ -506,6 +541,8 @@ The [OWASP Top 10](https://top10.owasp.org/2025/) is the best known list of risk
 
 During development, the policy also allows `'unsafe-eval'`, because React needs it there to explain its errors.
 
+By default, Zod runs code made from text to check values faster, and the policy blocks it. The forms still worked, but Firefox showed an error in its console. [`src/instrumentation-client.ts`](src/instrumentation-client.ts), which Next.js [runs before the app](https://nextjs.org/docs/app/api-reference/file-conventions/instrumentation-client), tells Zod [not to try](https://zod.dev/compile).
+
 **Why**
 
 - If one protection fails, another one still works. React stops injected code. If some code still got through, the policy would limit what it can load, and the cookie would hide the token from it.
@@ -527,7 +564,7 @@ During development, the policy also allows `'unsafe-eval'`, because React needs 
 - Nobody is warned when the log shows an attack. That needs a host and a monitoring tool.
 - The server calls the API over HTTP, which is fine on one computer. Online, `API_URL` has to be an HTTPS address.
 
-To check it, run `npm audit`, then `npm run test:e2e`. [`e2e/security.spec.ts`](e2e/security.spec.ts) checks the headers, and that the page never receives the token.
+To check it, run `npm audit`, then `npm run test:e2e`. [`e2e/security.spec.ts`](e2e/security.spec.ts) checks the headers, that the app never does what the policy blocks, and that the page never receives the token.
 
 ### Smaller choices
 
