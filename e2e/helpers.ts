@@ -39,6 +39,11 @@ export async function logIn(page: Page, account: Account) {
   await button(page, "Log in").click();
 }
 
+export async function editAccount(page: Page) {
+  await button(page, "Your account").click();
+  await button(page, "Edit account").click();
+}
+
 export async function logOut(page: Page) {
   await button(page, "Your account").click();
   await button(page, "Log out").click();

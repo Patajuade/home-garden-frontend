@@ -9,6 +9,7 @@ import {
   button,
   date,
   dialog,
+  editAccount,
   email,
   field,
   fillInAccount,
@@ -74,6 +75,13 @@ const screens: Record<string, (page: Page) => Promise<void>> = {
     await logIn(page, await existingAccount());
     await button(page, "Your account").click();
     await expect(page.getByText("@example.com")).toBeVisible();
+  },
+  "the window to edit the account after a mistake": async (page) => {
+    await logIn(page, await existingAccount());
+    await editAccount(page);
+    await email(page).fill("sam");
+    await button(page, "Save").click();
+    await expect(page.getByText("Enter an email address")).toBeVisible();
   },
   "the window to add a garden after a mistake": async (page) => {
     await logIn(page, await existingAccount());

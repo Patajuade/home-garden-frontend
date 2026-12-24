@@ -1,6 +1,8 @@
 import * as z from "zod";
 import { commonPasswords } from "@/features/auth/rules/common-passwords";
+import { parseNumber } from "@/lib/parse-number";
 import { typedText } from "@/lib/typed-values";
+import type { User } from "@/types/api";
 
 const emailAddress = z.email("Enter an email address, like name@example.com");
 
@@ -29,14 +31,23 @@ const newPassword = z
 
 const optionalName = typedText(60).transform((text) => text || null);
 
-export const registerSchema = z
-  .object({
-    firstName: optionalName,
-    lastName: optionalName,
-    emailAddress,
-    password: newPassword,
-    confirmPassword: z.string(),
-  })
+const ageMessage = "Enter a whole number from 1 to 120";
+
+const optionalAge = z
+  .string()
+  .transform((text) => (text.trim() === "" ? null : parseNumber(text)))
+  .pipe(z.int(ageMessage).min(1, ageMessage).max(120, ageMessage).nullable());
+
+export const userSchema = z.object({
+  firstName: optionalName,
+  lastName: optionalName,
+  age: optionalAge,
+  emailAddress,
+});
+
+export const registerSchema = userSchema
+  .omit({ age: true })
+  .extend({ password: newPassword, confirmPassword: z.string() })
   .refine(
     ({ emailAddress, password }) =>
       password.toLowerCase() !== emailAddress.toLowerCase(),
@@ -46,5 +57,14 @@ export const registerSchema = z
     path: ["confirmPassword"],
     error: "The two passwords are different",
   });
+
+export function getTypedUser(user: User) {
+  return {
+    firstName: user.firstName ?? "",
+    lastName: user.lastName ?? "",
+    age: String(user.age ?? ""),
+    emailAddress: user.emailAddress,
+  };
+}
 
 export type RegisterValues = z.infer<typeof registerSchema>;

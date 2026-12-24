@@ -1,17 +1,25 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useRef, useState } from "react";
 import { Button } from "@/components/button";
 import { QueryStatus } from "@/components/query-status";
 import { useUser } from "@/features/auth/api/get-user";
+import { UserForm } from "@/features/auth/components/user-form";
 import { paths } from "@/lib/paths";
 
 export function UserMenu() {
   const id = useId();
+  const menu = useRef<HTMLDivElement>(null);
+  const [isEditing, setIsEditing] = useState(false);
   const user = useUser();
   const name = [user.data?.firstName, user.data?.lastName]
     .filter(Boolean)
     .join(" ");
+
+  function openForm() {
+    menu.current?.hidePopover();
+    setIsEditing(true);
+  }
 
   return (
     <>
@@ -35,21 +43,31 @@ export function UserMenu() {
         </svg>
       </button>
       <div
+        ref={menu}
         id={id}
         popover="auto"
         className="m-auto w-72 max-w-full rounded-2xl border border-stone-300 bg-white p-4 text-stone-900 shadow-lg [position-area:bottom_span-left]"
       >
         <QueryStatus query={user} name="your account" />
         {name && <p className="font-semibold wrap-anywhere">{name}</p>}
-        {user.data && (
-          <p className="mb-4 wrap-anywhere">{user.data.emailAddress}</p>
-        )}
-        <form method="post" action={paths.api.logout}>
-          <Button type="submit" kind="secondary">
-            Log out
-          </Button>
-        </form>
+        {user.data && <p className="wrap-anywhere">{user.data.emailAddress}</p>}
+        {user.data?.age && <p>{`Age: ${user.data.age}`}</p>}
+        <div className="mt-4 flex flex-wrap gap-3">
+          {user.data && (
+            <Button type="button" kind="secondary" onClick={openForm}>
+              Edit account
+            </Button>
+          )}
+          <form method="post" action={paths.api.logout}>
+            <Button type="submit" kind="secondary">
+              Log out
+            </Button>
+          </form>
+        </div>
       </div>
+      {isEditing && user.data && (
+        <UserForm user={user.data} onClose={() => setIsEditing(false)} />
+      )}
     </>
   );
 }

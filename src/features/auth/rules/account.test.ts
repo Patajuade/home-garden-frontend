@@ -1,4 +1,8 @@
-import { loginSchema, registerSchema } from "@/features/auth/rules/account";
+import {
+  loginSchema,
+  registerSchema,
+  userSchema,
+} from "@/features/auth/rules/account";
 
 const emailAddress = "sam@example.com";
 const noNames = { firstName: "", lastName: "" };
@@ -56,6 +60,25 @@ describe("the names", () => {
     expect(
       registerSchema.parse({ ...values, firstName: " Sam ", lastName: " " }),
     ).toMatchObject({ firstName: "Sam", lastName: null });
+  });
+});
+
+describe("the age", () => {
+  const check = (age: string) =>
+    userSchema.safeParse({ ...noNames, emailAddress, age });
+
+  test.each([
+    ["", null],
+    ["1", 1],
+    ["120", 120],
+  ])("accepts %p", (typed, age) => {
+    expect(check(typed).data).toMatchObject({ age });
+  });
+
+  test.each(["0", "121", "40.5", "forty"])("refuses %p", (typed) => {
+    expect(check(typed).error?.issues[0].message).toBe(
+      "Enter a whole number from 1 to 120",
+    );
   });
 });
 

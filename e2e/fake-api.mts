@@ -6,6 +6,7 @@ import type {
   Plant,
   RegisterRequest,
   TokenResponse,
+  UpdateUser,
   User,
 } from "../src/types/api";
 
@@ -93,6 +94,17 @@ createServer(async (request, response) => {
   if (shouldFail(owner)) return answer(500);
 
   if (route === "GET /auth/me") return answer(200, users.get(owner));
+
+  const user = users.get(owner);
+  if (user && route === `PUT /users/${user.userId}`) {
+    const noDetails = { firstName: null, lastName: null, age: null };
+    const changes = JSON.parse(text) as UpdateUser;
+    const isTaken = [...users.values()].some(
+      (one) => one !== user && one.emailAddress === changes.emailAddress,
+    );
+    if (isTaken) return answer(409);
+    return answer(200, Object.assign(user, noDetails, changes));
+  }
 
   if (route === "GET /gardens") {
     return answer(

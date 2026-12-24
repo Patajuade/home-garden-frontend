@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { paths } from "@/lib/paths";
 import { request } from "@/lib/send";
 import type { User } from "@/types/api";
@@ -9,6 +9,11 @@ async function getUser() {
   return user;
 }
 
+export const userQuery = queryOptions({
+  queryKey: ["user"],
+  queryFn: getUser,
+});
+
 export function useUser() {
-  return useQuery({ queryKey: ["user"], queryFn: getUser });
+  return useQuery(userQuery);
 }
