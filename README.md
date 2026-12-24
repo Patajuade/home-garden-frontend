@@ -541,6 +541,8 @@ The [OWASP Top 10](https://top10.owasp.org/2025/) is the best known list of risk
 
 During development, the policy also allows `'unsafe-eval'`, because React needs it there to explain its errors.
 
+By default, Zod runs code made from text to check values faster, and the policy blocks it. The forms still worked, but Firefox showed an error in its console. [`src/instrumentation-client.ts`](src/instrumentation-client.ts), which Next.js [runs before the app](https://nextjs.org/docs/app/api-reference/file-conventions/instrumentation-client), tells Zod [not to try](https://zod.dev/compile).
+
 **Why**
 
 - If one protection fails, another one still works. React stops injected code. If some code still got through, the policy would limit what it can load, and the cookie would hide the token from it.
@@ -562,7 +564,7 @@ During development, the policy also allows `'unsafe-eval'`, because React needs 
 - Nobody is warned when the log shows an attack. That needs a host and a monitoring tool.
 - The server calls the API over HTTP, which is fine on one computer. Online, `API_URL` has to be an HTTPS address.
 
-To check it, run `npm audit`, then `npm run test:e2e`. [`e2e/security.spec.ts`](e2e/security.spec.ts) checks the headers, and that the page never receives the token.
+To check it, run `npm audit`, then `npm run test:e2e`. [`e2e/security.spec.ts`](e2e/security.spec.ts) checks the headers, that the app never does what the policy blocks, and that the page never receives the token.
 
 ### Smaller choices
 
