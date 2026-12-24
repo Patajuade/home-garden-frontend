@@ -7,11 +7,14 @@ import {
 } from "./fake-api-client";
 import {
   button,
+  dialog,
+  editAccount,
   email,
   field,
   fillInAccount,
   hold,
   logIn,
+  logOut,
   message,
   password,
   title,
@@ -208,6 +211,97 @@ test.describe("logging in", () => {
   });
 });
 
+test.describe("the account", () => {
+  test("shows who is logged in", async ({ page }) => {
+    const account = newAccount();
+    await page.goto("/register");
+    await field(page, "First name").fill("Sam");
+    await field(page, "Last name").fill("Green");
+    await fillInNew(page, account);
+    await button(page, "Create account").click();
+    await expectMyGardens(page);
+    await button(page, "Your account").click();
+
+    await expect(page.getByText("Sam Green")).toBeVisible();
+    await expect(page.getByText(account.emailAddress)).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(page.getByText("Sam Green")).toBeHidden();
+    await expect(button(page, "Your account")).toBeFocused();
+  });
+
+  test("only shows the email address when there is no name", async ({
+    page,
+  }) => {
+    const account = await existingAccount();
+    await logIn(page, account);
+    await button(page, "Your account").click();
+
+    await expect(page.locator("[popover]")).toHaveText(
+      `Finished loading your account.${account.emailAddress}Edit accountLog out`,
+    );
+  });
+
+  test("can be changed", async ({ page }) => {
+    await logIn(page, await existingAccount());
+    await editAccount(page);
+    await expect(field(page, "First name")).toBeFocused();
+    await field(page, "First name").fill("Sam");
+    await field(page, "Last name").fill("Green");
+    await email(page).fill(`new-${await email(page).inputValue()}`);
+    await field(page, "Age").fill("41");
+    await button(page, "Save").click();
+
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(button(page, "Your account")).toBeFocused();
+    await button(page, "Your account").click();
+    await expect(page.getByText("Sam Green")).toBeVisible();
+    await expect(page.getByText(/^new-/)).toBeVisible();
+    await expect(page.getByText("Age: 41")).toBeVisible();
+    await button(page, "Edit account").click();
+    await expect(field(page, "Age")).toHaveValue("41");
+  });
+
+  test("can't take the email address of someone else", async ({ page }) => {
+    const other = await existingAccount();
+    await logIn(page, await existingAccount());
+    await editAccount(page);
+    await email(page).fill(other.emailAddress);
+    await button(page, "Save").click();
+
+    await expect(
+      message(page, "This email address already has an account."),
+    ).toBeVisible();
+    await expect(email(page)).toHaveValue(other.emailAddress);
+  });
+
+  test("keeps what people typed when it can't be saved", async ({ page }) => {
+    const account = await existingAccount();
+    await failNext("PUT /users", account);
+    await logIn(page, account);
+    await editAccount(page);
+    await field(page, "First name").fill("Sam");
+    await button(page, "Save").click();
+    await expect(
+      message(page, "We couldn't save your account. Please try again."),
+    ).toBeVisible();
+    await expect(field(page, "First name")).toHaveValue("Sam");
+    await button(page, "Save").click();
+
+    await expect(dialog(page)).toHaveCount(0);
+  });
+
+  test("lets people log out when it can't be loaded", async ({ page }) => {
+    await page.route("/api/me", (route) => route.fulfill({ status: 400 }));
+    await logIn(page, await existingAccount());
+    await button(page, "Your account").click();
+    await expect(message(page, "We couldn't load your account.")).toBeVisible();
+    await button(page, "Log out").click();
+
+    await expect(page).toHaveURL("/login");
+  });
+});
+
 test.describe("the session", () => {
   test("is in a cookie that JavaScript can't read", async ({
     page,
@@ -238,7 +332,7 @@ test.describe("the session", () => {
 
   test("ends when people log out", async ({ page, context }) => {
     await logIn(page, await existingAccount());
-    await button(page, "Log out").click();
+    await logOut(page);
 
     await expect(page).toHaveURL("/login");
     expect(await context.cookies()).toEqual([]);

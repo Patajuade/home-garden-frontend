@@ -10,6 +10,10 @@
     outline-color: white;
   }
 
+  header :is(dialog, [popover]) :focus-visible {
+    outline-color: var(--color-sky-700);
+  }
+
   /* Only iPhones and iPads: their date field is too wide, and has no icon. */
   @supports (-webkit-touch-callout: none) {
     input[type="date"] {

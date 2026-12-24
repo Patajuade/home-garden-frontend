@@ -3,13 +3,16 @@ import type {
   CreateGarden,
   CreatePlant,
   Garden,
-  LoginRequest,
   Plant,
+  RegisterRequest,
   TokenResponse,
+  UpdateUser,
+  User,
 } from "../src/types/api";
 
 const TOKEN = "token of ";
 const passwords = new Map<string, string>();
+const users = new Map<string, User>();
 const gardens: (Garden & { owner: string })[] = [];
 const plants: Plant[] = [];
 const failures: string[] = [];
@@ -51,16 +54,30 @@ createServer(async (request, response) => {
   };
 
   if (route === "POST /auth/register" || route === "POST /auth/login") {
-    const { emailAddress, password, ...others } = JSON.parse(
-      text,
-    ) as LoginRequest;
+    const {
+      emailAddress,
+      password,
+      firstName = null,
+      lastName = null,
+      ...others
+    } = JSON.parse(text) as RegisterRequest;
     if (Object.keys(others).length > 0) return answer(400);
     if (shouldFail(emailAddress)) return answer(500);
 
     if (route === "POST /auth/register") {
       if (passwords.has(emailAddress)) return answer(409);
       passwords.set(emailAddress, password);
-      return answer(201);
+      const user = {
+        userId: ++lastId,
+        emailAddress,
+        firstName,
+        lastName,
+        age: null,
+        createdAt: now,
+        updatedAt: now,
+      };
+      users.set(emailAddress, user);
+      return answer(201, user);
     }
 
     if (passwords.get(emailAddress) !== password) return answer(401);
@@ -75,6 +92,19 @@ createServer(async (request, response) => {
   const owner = request.headers.authorization?.split(TOKEN)[1] ?? "";
   if (!passwords.has(owner)) return answer(401);
   if (shouldFail(owner)) return answer(500);
+
+  if (route === "GET /auth/me") return answer(200, users.get(owner));
+
+  const user = users.get(owner);
+  if (user && route === `PUT /users/${user.userId}`) {
+    const noDetails = { firstName: null, lastName: null, age: null };
+    const changes = JSON.parse(text) as UpdateUser;
+    const isTaken = [...users.values()].some(
+      (one) => one !== user && one.emailAddress === changes.emailAddress,
+    );
+    if (isTaken) return answer(409);
+    return answer(200, Object.assign(user, noDetails, changes));
+  }
 
   if (route === "GET /gardens") {
     return answer(
