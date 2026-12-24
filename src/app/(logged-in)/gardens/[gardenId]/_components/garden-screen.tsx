@@ -19,6 +19,7 @@ export function GardenScreen({ gardenId }: { gardenId: number }) {
   const plantsTitle = useRef<HTMLHeadingElement>(null);
   const garden = useGarden(gardenId);
   const plants = usePlants(gardenId);
+  const name = garden.data?.gardenName ?? "Garden";
 
   function leave() {
     startLeaving(() => router.replace(paths.gardens));
@@ -26,13 +27,14 @@ export function GardenScreen({ gardenId }: { gardenId: number }) {
 
   return (
     <>
+      <title>{`${name} - Home Garden`}</title>
       <QueryStatus query={garden} name="this garden" />
       {garden.data === null && !isLeaving && <GardenNotFound />}
       {garden.data && (
         <>
           <div className="gap-6 lg:flex lg:items-end lg:justify-between">
             <GardenDetails garden={garden.data} />
-            <div className="mt-4 flex min-h-11 shrink-0 gap-3">
+            <div className="mt-4 flex min-h-11 shrink-0 flex-wrap gap-3">
               {plants.data && (
                 <>
                   <EditGarden garden={garden.data} plants={plants.data} />
