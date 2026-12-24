@@ -18,7 +18,6 @@ export function LoginForm() {
   });
   const { errors, isSubmitting, isSubmitSuccessful } = formState;
   const isBusy = isSubmitting || isSubmitSuccessful;
-  const buttonLabel = isBusy ? "Logging in…" : "Log in";
 
   useLayoutEffect(() => () => reset(), [reset]);
 
@@ -41,7 +40,7 @@ export function LoginForm() {
       method="post"
       noValidate
       onSubmit={handleSubmit(onSubmit)}
-      className="grid gap-4 rounded-2xl bg-white p-4 lg:p-6"
+      className="grid grid-cols-1 gap-4 rounded-2xl bg-white p-4 lg:p-6"
     >
       <Field
         label="Email address"
@@ -57,9 +56,9 @@ export function LoginForm() {
         error={errors.password?.message}
         {...register("password")}
       />
-      {errors.root && <Message kind="failure">{errors.root.message}</Message>}
-      <Button type="submit" busy={isBusy}>
-        {buttonLabel}
+      <Message kind="failure">{errors.root?.message}</Message>
+      <Button type="submit" busy={isBusy} busyLabel="Logging in…">
+        Log in
       </Button>
     </form>
   );

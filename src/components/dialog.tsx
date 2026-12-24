@@ -37,7 +37,6 @@ export function Dialog({
   const titleId = useId();
   const button = buttons[kind];
   const isBusy = mutation.isPending || mutation.isSuccess;
-  const buttonLabel = isBusy ? button.busyLabel : button.label;
 
   useLayoutEffect(() => {
     const element = dialog.current;
@@ -68,11 +67,11 @@ export function Dialog({
         noValidate
         autoComplete="off"
         onSubmit={handleSubmit}
-        className="grid gap-4"
+        className="grid grid-cols-1 gap-4"
       >
         {children}
-        {mutation.isError && <Message kind="failure">{errorMessage}</Message>}
-        <div className="mt-2 flex justify-end gap-3">
+        <Message kind="failure">{mutation.isError && errorMessage}</Message>
+        <div className="mt-2 flex flex-wrap justify-end gap-3">
           <Button
             type="button"
             kind="secondary"
@@ -81,8 +80,13 @@ export function Dialog({
           >
             Cancel
           </Button>
-          <Button type="submit" kind={button.kind} busy={isBusy}>
-            {buttonLabel}
+          <Button
+            type="submit"
+            kind={button.kind}
+            busy={isBusy}
+            busyLabel={button.busyLabel}
+          >
+            {button.label}
           </Button>
         </div>
       </form>

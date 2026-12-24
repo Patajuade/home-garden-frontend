@@ -83,9 +83,9 @@ test.describe("creating an account", () => {
     await fillInNew(page, account);
     await button(page, "Create account").click();
 
-    await expect(page.getByRole("status")).toHaveText(
-      "Your account is ready. You can log in now.",
-    );
+    await expect(
+      page.getByText("Your account is ready. You can log in now."),
+    ).toBeVisible();
     await page.goBack();
     await expect(page).toHaveURL("/login");
     await fillInAccount(page, account);
