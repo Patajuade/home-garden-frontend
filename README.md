@@ -2,6 +2,20 @@
 
 Home assignment: a web interface to manage gardens and their plants, on top of an existing API.
 
+## In one minute
+
+People create an account, then manage their gardens and the plants in them. They see the target humidity of each plant, and the area that is left. The app tells them when a plant doesn't fit.
+
+The five decisions that matter most:
+
+1. **A Next.js server stands between the browser and the API.** The browser can't call the API directly, and the JavaScript of the page never sees the token of the session ([decisions 2](#2-nextjs) and [4](#4-the-session-in-a-cookie)).
+2. **TanStack Query hides the slowness and the failures of the API.** What is already loaded shows at once, and a failed read is sent again. When a change fails, people keep what they typed ([decision 3](#3-tanstack-query)).
+3. **The surface area rule is in plain functions, with their tests.** The app also refuses a case that the API lets through ([decision 5](#5-the-surface-area-rule)).
+4. **The tools stay simple.** The screens are plain HTML with Tailwind CSS, without a component library or a state tool ([decisions 7](#7-tailwind-css-and-plain-html) and [10](#10-no-tool-for-the-state-of-the-app)).
+5. **Every change is tested before it reaches `main`.** The CI tests the rules, the screens in a real browser, and the accessibility ([decisions 1](#1-main-is-protected), [8](#8-jest-and-playwright) and [9](#9-phones-and-accessibility)).
+
+The end of this page answers [the bonus question](#bonus-speeding-up-the-data-used-most), and says [what I would do with more time](#with-more-time) and [how I used AI](#how-i-used-ai).
+
 ## Getting started
 
 You need [Node.js](https://nodejs.org/) 22.19 or later. With `nvm` or `fnm`, run `nvm use` or `fnm use`: the `.nvmrc` file gives the version.
@@ -325,14 +339,14 @@ These two fixes are only for iPhones and iPads. Elsewhere the field already work
 
 There is no Redux and no Zustand. Everything the app has to remember already has a place:
 
-| What the app remembers    | Where                                      |
-| ------------------------- | ------------------------------------------ |
-| The gardens, the plants   | TanStack Query                             |
-| Loading, saving, failures | TanStack Query                             |
-| The garden that is open   | The address of the page                    |
-| A window, open or closed  | `useState`, in the component that opens it |
-| What people type          | The form (decision 6)                      |
-| The session               | The cookie (decision 4)                    |
+| What the app remembers               | Where                                      |
+| ------------------------------------ | ------------------------------------------ |
+| The gardens, the plants, the account | TanStack Query                             |
+| Loading, saving, failures            | TanStack Query                             |
+| The garden that is open              | The address of the page                    |
+| A window, open or closed             | `useState`, in the component that opens it |
+| What people type                     | The form (decision 6)                      |
+| The session                          | The cookie (decision 4)                    |
 
 **Why**
 
@@ -471,7 +485,7 @@ The [OWASP Top 10](https://top10.owasp.org/2025/) is the best known list of risk
 
 | Risk                                      | What protects the app                                                                                                                                                                                                                                                                                                                     |
 | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1. Broken access control                  | The API checks the token at each request, and refuses the gardens of someone else. The Next.js server refuses a change that comes from another site ([decision 4](#4-the-session-in-a-cookie)).                                                                                                                                           |
+| 1. Broken access control                  | The API checks the token at each request, and refuses the gardens or the account of someone else. The Next.js server refuses a change that comes from another site ([decision 4](#4-the-session-in-a-cookie)).                                                                                                                            |
 | 2. Security misconfiguration              | Every answer has the three headers below. When a request fails, the page only gets a number, never the details that the API gives.                                                                                                                                                                                                        |
 | 3. Software supply chain failures         | `package-lock.json` sets the exact version of every package. `npm audit` finds no known vulnerability, and GitHub warns me about new ones ([Dependabot alerts](https://docs.github.com/en/code-security/concepts/supply-chain-security/about-dependabot-alerts)). A package can't run a script when it is installed ([`.npmrc`](.npmrc)). |
 | 4. Cryptographic failures                 | Online, the cookie only travels over HTTPS, and so does everything else after the first visit. The browser doesn't store the private pages, and the app never stores a password.                                                                                                                                                          |
@@ -524,7 +538,7 @@ To check it, run `npm audit`, then `npm run test:e2e`. [`e2e/security.spec.ts`](
 | Node.js 26              | It is the current LTS version. `.nvmrc` gives it to the CI and to my computer, so both run the same one. The app also runs on versions 22 and 24. orval asks for 22.19, so `engines` in `package.json` makes npm show a warning with an older version.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Port 3001               | The API already uses port 3000.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | TypeScript 5            | Next.js installs this version. The ESLint rules for TypeScript don't accept version 7 yet.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `AGENTS.md`             | It gives AI tools my rules for this project. Next.js adds its own: read the documentation of the installed version before writing any code.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `AGENTS.md`             | It gives AI tools my rules for this project ([how I used AI](#how-i-used-ai)). Next.js adds its own: read the documentation of the installed version before writing any code.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Loading                 | Grey shapes stand where the data will be, so the page moves less when it arrives. `QueryStatus` receives the shape of each screen, and `Skeleton` draws one bar. A screen reader hears "Loading your gardens…". The shapes [don't move](https://tailwindcss.com/docs/animation#supporting-reduced-motion) for people who turned animations off. If a screen changes a lot, its shape has to follow.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | "Try again" after a bug | It empties the memory of TanStack Query, then calls the [`retry`](https://nextjs.org/docs/app/api-reference/file-conventions/error#retry) of Next.js. Without the first step, the same data could cause the same bug again.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | 2,5 or 2.5              | The forms accept both, because the keypad of some phones only has a comma.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
@@ -536,9 +550,77 @@ To check it, run `npm audit`, then `npm run test:e2e`. [`e2e/security.spec.ts`](
 | Confirming a deletion   | The API can't bring anything back. The window is the [`<dialog>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog) of HTML: it keeps the keyboard inside, and Escape closes it, without a library. "Cancel" is selected first.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Long texts              | The API has no limit, so a card cuts a long name or description after two lines. The page of the garden shows them in full: opening it works with a mouse, a finger or a keyboard, unlike a tooltip. The forms accept 60 characters for a name, and 200 for a description.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
+## Bonus: speeding up the data used most
+
+This is a theoretical answer: none of it is in the code.
+
+The data used most is the list of gardens and their plants. People read it often and rarely change it. TanStack Query already shows it at once when they come back to a page. But it forgets everything when the tab closes, so the next visit waits for the API again.
+
+I would add a shared cache, such as Redis, next to the Next.js server:
+
+- **Reading.** The server keeps the answers of the API. The next visit gets them without waiting for the API, even on another device, and even when the API fails.
+- **Writing.** Every change goes through this server. When a change succeeds, the server deletes the answers that are now out of date. The others can stay for a long time, such as a day.
+- **Privacy.** Each answer is stored under the id of its user. Today, a forged token gives nothing, because the API refuses it. With this cache, the server would answer without asking the API, and it can't check the token itself: only the API has the secret. So it would have to sign the cookie when people log in, then check the signature and the end of the session at each request.
+
+Next.js can do it with Cache Components, which is already on ([decision 15](#15-cache-components)). [`use cache: remote`](https://nextjs.org/docs/app/api-reference/directives/use-cache-remote) keeps an answer in a shared cache, and [`revalidateTag`](https://nextjs.org/docs/app/api-reference/functions/revalidateTag) deletes it after a change. TanStack Query would stay, to keep the old data on screen while the new data loads.
+
+**Another option I rejected**
+
+- Keeping the data in the browser between two visits, which TanStack Query [can do](https://tanstack.com/query/latest/docs/framework/react/plugins/persistQueryClient). Private data, such as the location of a garden, would stay on the device.
+
+**Limits**
+
+- The first visit still waits for the API. The cache only helps people who come back, because nobody shares their gardens.
+- A change made directly through the API, without the app, would only show once the old answer expires.
+- It is one more service to run and to secure.
+
+The best place for this cache is the API itself. It sees every change, and it already checks every token. But I can't change it.
+
+## With more time
+
+In the app, in this order:
+
+1. **A page with all the plants**, from every garden, for people who have several. It has to work even when one of the gardens fails to load.
+2. **A search field and a filter by type** in the list of plants. The API sends all the plants of a garden at once, so the app can filter them without asking again.
+3. **Moving a plant to another garden**, and **deleting the account**. The API allows both, but the assignment doesn't ask for them.
+
+To put it online, once the API is online too:
+
+- A Docker image, published after each merge ([decision 1](#1-main-is-protected)).
+- A monitoring tool, which warns someone when the log shows many failures or an attack.
+
+In the API, if I could change it:
+
+- **Limit the wrong passwords**, and make it possible to cancel a token ([decision 16](#16-security)).
+- **Refuse a garden that becomes too small for its plants**, and round the areas ([decision 5](#5-the-surface-area-rule)).
+- **Send the lists page by page.** Today, someone with 1,000 plants in a garden receives them all at once.
+
 ## How I work
 
 - One issue, one branch, one pull request, which closes its issue with `Closes #N`.
 - Branches follow [Conventional Branch](https://conventional-branch.github.io/), for example `feat/issue-4-gardens`.
 - Commits follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), for example `feat: add the garden list`.
 - Pull requests are merged with a merge commit, so the history keeps every small commit.
+
+## How I used AI
+
+I used an AI assistant, Claude Code, for parts of the project. It searched the documentation, ran trials, and wrote the tests and this README. I chose what to build and how, I asked for sources and proof, and I had it change what didn't convince me. I commit, push and merge everything myself.
+
+**Exemples of when I didn't follow it**
+
+- It proposed Hey API to generate the types. That project seemed paused to me, so I asked for a comparison, and chose Orval ([decision 11](#11-types-generated-from-the-api)).
+- It advised me to leave Cache Components off. I turned it on, so that the app is ready for the next major version of Next.js ([decision 15](#15-cache-components)).
+- It found a way to make the API accept 0.1 m² and 0.2 m² in 0.3 m²: sending a slightly smaller number. I had it removed, because the app would change what people typed ([decision 5](#5-the-surface-area-rule)).
+
+**Exemples of what it had missed**
+
+- It accepted passwords of 8 characters, like the API. I showed it the page of OWASP, and the minimum became 15 ([decision 4](#new-passwords)).
+- Every test passed, but VoiceOver on my iPhone read each text of a card on its own ([decision 9](#9-phones-and-accessibility)).
+- It wrote a component that only wrapped one button. I asked for a single `Dialog` for all the windows instead.
+
+**How the result is checked**
+
+- **By sources.** The recommendations come from official documentation when there is one, and this README links to them.
+- **By tools.** ESLint, TypeScript, Jest, Playwright and the build check every pull request, whoever wrote the code.
+- **By testing the tests.** One test checks that the page never receives the token. It passed, but it still passed when the token was leaked on purpose. It was rewritten, and now it fails with that leak.
+- **By rules.** [`AGENTS.md`](AGENTS.md) gives them to any AI tool: read the documentation first, do only what the issue asks, run the checks, and never commit.
