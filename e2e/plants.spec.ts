@@ -108,10 +108,12 @@ test.describe("the plants of a garden", () => {
 test.describe("adding a plant", () => {
   test("refuses a plant that doesn't fit", async ({ page }) => {
     await openGarden(page, await accountWithGarden("Balcony", 5));
+    await expect(page.getByText("0 m² used, 5 m² left")).toBeVisible();
     await openForm(page);
     await fillIn(page, "Pumpkin", "3");
     await button(page, "Save").click();
     await expect(plant(page, "Pumpkin")).toBeVisible();
+    await expect(page.getByText("3 m² used, 2 m² left")).toBeVisible();
 
     await openForm(page);
     await fillIn(page, "Tomato", "3");

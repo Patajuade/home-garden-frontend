@@ -11,6 +11,7 @@ import { GardenNotFound } from "@/features/gardens/components/garden-not-found";
 import { usePlants } from "@/features/plants/api/get-plants";
 import { AddPlant } from "@/features/plants/components/add-plant";
 import { PlantList } from "@/features/plants/components/plant-list";
+import { formatAreaUse } from "@/features/plants/rules/area";
 import { paths } from "@/lib/paths";
 
 export function GardenScreen({ gardenId }: { gardenId: number }) {
@@ -47,14 +48,21 @@ export function GardenScreen({ gardenId }: { gardenId: number }) {
               )}
             </div>
           </div>
-          <div className="mt-8 mb-3 flex min-h-11 items-center justify-between gap-3">
-            <h2
-              ref={plantsTitle}
-              tabIndex={-1}
-              className="text-xl font-semibold"
-            >
-              Plants
-            </h2>
+          <div className="mt-8 mb-3 flex min-h-13 flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2
+                ref={plantsTitle}
+                tabIndex={-1}
+                className="text-xl font-semibold"
+              >
+                Plants
+              </h2>
+              {plants.data && (
+                <p className="text-stone-600">
+                  {formatAreaUse(garden.data.totalSurfaceArea, plants.data)}
+                </p>
+              )}
+            </div>
             {plants.data && (
               <AddPlant garden={garden.data} plants={plants.data} />
             )}

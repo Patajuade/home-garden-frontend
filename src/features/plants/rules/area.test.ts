@@ -1,4 +1,8 @@
-import { getAreaLeft, getAreaMistake } from "@/features/plants/rules/area";
+import {
+  formatAreaUse,
+  getAreaLeft,
+  getAreaMistake,
+} from "@/features/plants/rules/area";
 
 const basil = { plantId: 1, surfaceAreaRequired: 1 };
 const tomato = { plantId: 2, surfaceAreaRequired: 2.5 };
@@ -28,6 +32,12 @@ describe("the area left in a garden", () => {
 
   test("is never below 0", () => {
     expect(getAreaLeft(2, [tomato])).toBe(0);
+  });
+
+  test("shows next to the area used", () => {
+    expect(formatAreaUse(10, [basil, tomato])).toBe(
+      "3.5\u00a0m² used, 6.5\u00a0m² left",
+    );
   });
 });
 
