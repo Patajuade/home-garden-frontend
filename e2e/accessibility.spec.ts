@@ -94,6 +94,11 @@ const screens: Record<string, (page: Page) => Promise<void>> = {
     await openGarden(page, await accountWithGarden("Balcony", 4, plants));
     await expect(plant(page, "Basil")).toBeVisible();
   },
+  "a garden while its plants load": async (page) => {
+    await hold(page, "/api/gardens/*/plants");
+    await openGarden(page, await accountWithGarden("Balcony"));
+    await expect(page.getByText("Loading the plants…")).toBeVisible();
+  },
   "the window to add a plant after a mistake": async (page) => {
     await openGarden(page, await accountWithGarden("Balcony", 4, plants));
     await button(page, "Add a plant").click();

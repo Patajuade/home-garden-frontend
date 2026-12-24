@@ -1,10 +1,14 @@
 import type { UseQueryResult } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { Button } from "@/components/button";
-import { Skeleton } from "@/components/skeleton";
 
-type QueryStatusProps = { query: UseQueryResult; name: string };
+type QueryStatusProps = {
+  query: UseQueryResult;
+  name: string;
+  skeleton: ReactNode;
+};
 
-export function QueryStatus({ query, name }: QueryStatusProps) {
+export function QueryStatus({ query, name, skeleton }: QueryStatusProps) {
   const errorMessage = query.isLoadingError
     ? `We couldn't load ${name}.`
     : `We couldn't refresh ${name}. What you see may be out of date.`;
@@ -15,7 +19,7 @@ export function QueryStatus({ query, name }: QueryStatusProps) {
         {query.isPending && (
           <>
             <p className="sr-only">{`Loading ${name}…`}</p>
-            <Skeleton />
+            {skeleton}
           </>
         )}
         {query.isSuccess && (

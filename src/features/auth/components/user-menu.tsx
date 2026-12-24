@@ -3,6 +3,7 @@
 import { useId, useRef, useState } from "react";
 import { Button } from "@/components/button";
 import { QueryStatus } from "@/components/query-status";
+import { Skeleton } from "@/components/skeleton";
 import { useUser } from "@/features/auth/api/get-user";
 import { UserForm } from "@/features/auth/components/user-form";
 import { paths } from "@/lib/paths";
@@ -48,7 +49,16 @@ export function UserMenu() {
         popover="auto"
         className="m-auto w-72 max-w-full rounded-2xl border border-stone-300 bg-white p-4 text-stone-900 shadow-lg [position-area:bottom_span-left]"
       >
-        <QueryStatus query={user} name="your account" />
+        <QueryStatus
+          query={user}
+          name="your account"
+          skeleton={
+            <>
+              <Skeleton className="mb-2 h-5 w-1/2" />
+              <Skeleton className="h-5 w-3/4" />
+            </>
+          }
+        />
         {name && <p className="font-semibold wrap-anywhere">{name}</p>}
         {user.data && <p className="wrap-anywhere">{user.data.emailAddress}</p>}
         {user.data?.age && <p>{`Age: ${user.data.age}`}</p>}
