@@ -117,14 +117,27 @@ const lowerThan44px = (elements: HTMLElement[]) =>
     .filter((element) => element.getBoundingClientRect().height < 44)
     .map((element) => element.outerHTML);
 
+const inPieces = (elements: Element[]) =>
+  elements
+    .filter(({ childNodes }) => {
+      const texts = [...childNodes].filter((node) => node instanceof Text);
+      return texts.length > 1;
+    })
+    .map((element) => element.outerHTML);
+
 test.describe("everyone can use", () => {
   for (const [name, open] of Object.entries(screens)) {
     test(name, async ({ page }) => {
       const boxes = page.locator("html, dialog");
       const controls = page.locator(
-        "a:not(li a), button, input:not([type=radio]), textarea, label:has(input)",
+        "a, button, input:not([type=radio]), textarea, label:has(input)",
       );
       await open(page);
+
+      const texts = await page.locator("body *").evaluateAll(inPieces);
+      expect.soft(texts, "texts in several pieces").toEqual([]);
+      const lists = page.locator("ul:not([role=list])");
+      await expect.soft(lists, "lists that Safari ignores").toHaveCount(0);
 
       for (const [device, width] of Object.entries(widths)) {
         await page.setViewportSize({ width, height: 800 });
@@ -168,6 +181,25 @@ test.describe("a screen reader", () => {
     letThrough();
 
     await expect(status).toHaveText("Finished loading your gardens.");
+  });
+
+  test("reads a garden in one go", async ({ page }) => {
+    await logIn(page, await accountWithGarden("Balcony"));
+    const card = page.getByRole("listitem").getByRole("link");
+
+    await expect(card).toHaveAccessibleName("Balcony 40 m² Total area");
+  });
+
+  test("reads a plant in one go", async ({ page }) => {
+    await page.setViewportSize({ width: widths["a small phone"], height: 640 });
+    await openGarden(page, await accountWithGarden("Balcony", 4, plants));
+    const card = page.getByRole("listitem").getByRole("button").first();
+
+    await expect(card).toHaveAccessibleName(
+      "Basil Ocimum basilicum 60% Target humidity Vegetable · 1 m² Planted 12 May 2026",
+    );
+    await card.click();
+    await expect(dialog(page)).toHaveAccessibleName("Edit plant");
   });
 
   test("says when a garden opens", async ({ page }) => {
