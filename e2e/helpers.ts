@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { type BrowserContext, expect, type Page } from "@playwright/test";
 import type { Account } from "./fake-api-client";
 
 export const title = (page: Page) => page.getByRole("heading", { level: 1 });
@@ -37,6 +37,11 @@ export async function logIn(page: Page, account: Account) {
   await page.goto("/login");
   await fillInAccount(page, account);
   await button(page, "Log in").click();
+}
+
+export async function expireSession(context: BrowserContext) {
+  const [cookie] = await context.cookies();
+  await context.addCookies([{ ...cookie, value: "expired" }]);
 }
 
 export async function openGarden(page: Page, account: Account) {

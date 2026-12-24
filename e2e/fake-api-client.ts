@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-const FAKE_API = "http://127.0.0.1:3003";
+export const FAKE_API = "http://127.0.0.1:3003";
 
 async function post(path: string, body: string, headers?: HeadersInit) {
   const answer = await fetch(FAKE_API + path, {

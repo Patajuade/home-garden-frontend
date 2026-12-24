@@ -4,7 +4,16 @@ import {
   existingAccount,
   failNext,
 } from "./fake-api-client";
-import { button, dialog, field, hold, logIn, message, title } from "./helpers";
+import {
+  button,
+  dialog,
+  expireSession,
+  field,
+  hold,
+  logIn,
+  message,
+  title,
+} from "./helpers";
 
 const garden = (page: Page, name: string) =>
   page.getByRole("listitem").filter({ hasText: name });
@@ -74,8 +83,7 @@ test.describe("the list of gardens", () => {
   }) => {
     await logIn(page, await accountWithGarden("Balcony"));
     await expect(garden(page, "Balcony")).toBeVisible();
-    const [cookie] = await context.cookies();
-    await context.addCookies([{ ...cookie, value: "expired" }]);
+    await expireSession(context);
     await page.reload();
 
     await expect(page).toHaveTitle("Log in - Home Garden");
@@ -145,6 +153,20 @@ test.describe("adding a garden", () => {
     await button(page, "Save").click();
     await page.getByRole("link", { name: "Back to my gardens" }).click();
     await expect(garden(page, "Balcony")).toHaveCount(1);
+  });
+
+  test("leads to the login page when the session ends", async ({
+    page,
+    context,
+  }) => {
+    await logIn(page, await existingAccount());
+    await openForm(page);
+    await expireSession(context);
+    await fillIn(page, "Balcony");
+    await button(page, "Save").click();
+
+    await expect(page).toHaveTitle("Log in - Home Garden");
+    expect(await context.cookies()).toEqual([]);
   });
 
   test("says at once that the connection is lost", async ({

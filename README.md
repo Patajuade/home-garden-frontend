@@ -27,7 +27,7 @@ To try it on a phone, connect the phone to the same network. Then start the app 
 | `npm run test:e2e`              | Builds the app, then tests it in a real browser (Playwright) |
 | `npm run types`                 | Writes the types of the API again, when the API changes      |
 
-Before the first `npm run test:e2e`, download the browser with `npx playwright install chromium`. These tests start a small fake API, so they don't need the real one.
+Before the first `npm run test:e2e`, download the browser with `npx playwright install chromium`. These tests start a small fake API, so they don't need the real one. They make it fail on purpose, so lines like `[WebServer] POST /plants 500` are normal: they come from the log of the server ([decision 16](#16-security)).
 
 ## Architecture
 
@@ -436,6 +436,56 @@ On a small screen, each plant is a card. From 1024 px, a table makes it easy to 
 - A hidden page [keeps what people typed](https://nextjs.org/docs/app/guides/preserving-ui-state). Without care, a form left without saving opens again with that text, as if it was saved. So I follow one rule: when people leave a form, it goes back to what is saved. A form that adds something opens empty, and a form that changes something opens already filled in.
 - A window would still be open when people come back. So it closes when they leave, and its form disappears with it.
 - Someone who leaves a form without saving has to type it again.
+
+### 16. Security
+
+The [OWASP Top 10](https://top10.owasp.org/2025/) is the best known list of risks for a web app. For each risk of its 2025 version, here is what protects this one:
+
+| Risk                                      | What protects the app                                                                                                                                                                                                                                                                                                                     |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Broken access control                  | The API checks the token at each request, and refuses the gardens of someone else. The Next.js server refuses a change that comes from another site ([decision 4](#4-the-session-in-a-cookie)).                                                                                                                                           |
+| 2. Security misconfiguration              | Every answer has the three headers below. When a request fails, the page only gets a number, never the details that the API gives.                                                                                                                                                                                                        |
+| 3. Software supply chain failures         | `package-lock.json` sets the exact version of every package. `npm audit` finds no known vulnerability, and GitHub warns me about new ones ([Dependabot alerts](https://docs.github.com/en/code-security/concepts/supply-chain-security/about-dependabot-alerts)). A package can't run a script when it is installed ([`.npmrc`](.npmrc)). |
+| 4. Cryptographic failures                 | Online, the cookie only travels over HTTPS, and so does everything else after the first visit. The browser doesn't store the private pages, and the app never stores a password.                                                                                                                                                          |
+| 5. Injection                              | React shows what people type as text, so it can't become code. The server turns the ids of an address into numbers before it calls the API.                                                                                                                                                                                               |
+| 6. Insecure design                        | The architecture keeps the token away from the JavaScript of the page. A plant that doesn't fit is refused twice: by the form, then by the API.                                                                                                                                                                                           |
+| 7. Authentication failures                | A new password has at least 15 characters. Logging in never says which of the two is wrong. A session ends after 24 hours.                                                                                                                                                                                                                |
+| 8. Software or data integrity failures    | The page loads no code from another site. Every change goes through a pull request and the CI. The API refuses a token that someone modified.                                                                                                                                                                                             |
+| 9. Security logging and alerting failures | The server logs each call to the API that fails, for example `POST /plants 400`. This log never holds an email address, a password or the token.                                                                                                                                                                                          |
+| 10. Mishandling of exceptional conditions | The server stops waiting for the API after 10 seconds. The screen says what failed, and people keep what they typed.                                                                                                                                                                                                                      |
+
+[`next.config.ts`](next.config.ts) sets three headers from the [list of Next.js](https://nextjs.org/docs/app/api-reference/config/next-config-js/headers):
+
+| Header                      | What it does                                                                                                               |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `Content-Security-Policy`   | The page can't load or call anything from another site, nor send a form there. Another site can't show the app in a frame. |
+| `Strict-Transport-Security` | Online, the browser only uses HTTPS after the first visit, for two years.                                                  |
+| `X-Content-Type-Options`    | The browser trusts the type of each file, instead of guessing it.                                                          |
+
+During development, the policy also allows `'unsafe-eval'`, because React needs it there to explain its errors.
+
+**Why**
+
+- If one protection fails, another one still works. React stops injected code. If some code still got through, the policy would limit what it can load, and the cookie would hide the token from it.
+- A hacked package can attack as soon as it is installed, so [OWASP advises](https://cheatsheetseries.owasp.org/cheatsheets/NPM_Security_Cheat_Sheet.html) `ignore-scripts=true`. The project works without these scripts.
+
+**Options I rejected**
+
+- A stricter policy, which also blocks the scripts written in the page. Next.js [gives two ways](https://nextjs.org/docs/app/guides/content-security-policy), but the app stops working with both. A nonce needs every page to be made again for each visit, while the pages of the app are prepared during the build ([decision 15](#15-cache-components)). Subresource Integrity is experimental, and it doesn't cover the scripts that Next.js writes in the page.
+- `upgrade-insecure-requests`, which the same guide adds to the policy. The app only uses relative addresses, so it brings nothing. With it, the app doesn't start on `http://localhost` in WebKit, the engine of Safari.
+- The other headers of the list. `frame-ancestors`, in the policy, replaces `X-Frame-Options`. `Referrer-Policy` hides the addresses of the app from other sites, but the app has no link to another site. `Permissions-Policy` [only works in Chrome and Edge](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Permissions-Policy#browser_compatibility), and every browser asks people before it gives their camera or their position. `X-DNS-Prefetch-Control` is about speed.
+- Counting the wrong passwords in the Next.js server. Someone could still call the API directly.
+
+**Known limits**
+
+- The API accepts any number of wrong passwords. In a trial, it checked 60 in less than 3 seconds. The API, or its host, should slow them down.
+- An injected script would still run, because Next.js needs `'unsafe-inline'` for its own scripts. It couldn't read the token, or load more code from another site, but it could act in the app while the page is open.
+- There is no second factor, and a stolen token works until it expires.
+- Creating an account says when an email address is already used, so anyone can check if someone has an account. The API sends no email, so there is no other way to explain what went wrong.
+- Nobody is warned when the log shows an attack. That needs a host and a monitoring tool.
+- The server calls the API over HTTP, which is fine on one computer. Online, `API_URL` has to be an HTTPS address.
+
+To check it, run `npm audit`, then `npm run test:e2e`. [`e2e/security.spec.ts`](e2e/security.spec.ts) checks the headers, and that the page never receives the token.
 
 ### Smaller choices
 
