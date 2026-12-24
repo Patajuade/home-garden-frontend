@@ -1,7 +1,6 @@
 import * as z from "zod";
 import { commonPasswords } from "@/features/auth/rules/common-passwords";
-import { parseNumber } from "@/lib/parse-number";
-import { typedText } from "@/lib/typed-values";
+import { optionalNumber, optionalText } from "@/lib/typed-values";
 import type { User } from "@/types/api";
 
 const emailAddress = z.email("Enter an email address, like name@example.com");
@@ -29,18 +28,15 @@ const newPassword = z
     "This password is too easy to guess",
   );
 
-const optionalName = typedText(60).transform((text) => text || null);
-
 const ageMessage = "Enter a whole number from 1 to 120";
 
-const optionalAge = z
-  .string()
-  .transform((text) => (text.trim() === "" ? null : parseNumber(text)))
-  .pipe(z.int(ageMessage).min(1, ageMessage).max(120, ageMessage).nullable());
+const optionalAge = optionalNumber.pipe(
+  z.int(ageMessage).min(1, ageMessage).max(120, ageMessage).nullable(),
+);
 
 export const userSchema = z.object({
-  firstName: optionalName,
-  lastName: optionalName,
+  firstName: optionalText(60),
+  lastName: optionalText(60),
   age: optionalAge,
   emailAddress,
 });
