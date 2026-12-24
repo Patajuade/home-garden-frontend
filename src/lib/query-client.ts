@@ -3,10 +3,13 @@ import { paths } from "@/lib/paths";
 import { RequestError } from "@/lib/send";
 
 const MAX_RETRIES = 3;
+const GATEWAY_TIMEOUT = 504;
 
 function shouldRetry(failures: number, error: Error) {
-  const isRefused = error instanceof RequestError && error.status < 500;
-  return !isRefused && failures < MAX_RETRIES;
+  const isFinal =
+    error instanceof RequestError &&
+    (error.status < 500 || error.status === GATEWAY_TIMEOUT);
+  return !isFinal && failures < MAX_RETRIES;
 }
 
 function leaveWhenSessionEnds(error: Error) {
