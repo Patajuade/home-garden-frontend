@@ -15,7 +15,7 @@ npm run dev
 
 Then open http://localhost:3001, and create an account.
 
-To try it on a phone, connect the phone to the same network. Then start the app with the address of your computer, for example `npm run dev -- --hostname 192.168.1.10`, and open http://192.168.1.10:3001 on the phone.
+To try it on a phone, connect the phone to the same network. Then start the app with the address of your computer, for example `npm run dev -- --hostname 192.168.1.10`, and open http://192.168.1.10:3001 on the phone. On Windows, this network has to be set as private. Otherwise, the firewall blocks the phone.
 
 `npm ci` prints long warnings about ESLint 10. [Next.js announces them](https://nextjs.org/docs/app/api-reference/config/eslint), and the app works all the same.
 
@@ -273,6 +273,7 @@ The app has to work on a small phone, with the keyboard only, and with a screen 
 - [axe](https://playwright.dev/docs/accessibility-testing) finds no error, such as a field without a label or a text that is too pale.
 - Nothing is wider than the screen.
 - Every button, field and link is at least 44 px high, which is easy to press. [Level AA](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) only asks for 24 px.
+- Every list says that it is a list, and no text is cut in pieces. axe doesn't check these two points.
 
 Two more tests add a garden and a plant: one with the keyboard only, one with a finger on a small phone.
 
@@ -282,14 +283,36 @@ Two more tests add a garden and a plant: one with the keyboard only, one with a 
 - **Messages that are read aloud.** Most screen readers only read a new message if its place [is already in the page](https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA19). So `QueryStatus`, `Message` and `Button` keep an empty place ready. People hear "Loading the plants…", then "Finished loading the plants.", and "Saving…", then why it failed.
 - **A title for each garden**, such as "Balcony - Home Garden". It is what a screen reader says when the page opens. The name comes from the API after the page, so the [`<title>`](https://react.dev/reference/react-dom/components/title) of React writes it.
 
+**What I found with my iPhone**
+
+Neither axe nor the tests had seen these problems.
+
+With VoiceOver, the screen reader of the iPhone, each text of a card was read on its own, and nothing said that I was on another card:
+
+- **The texts of a card were separate.** Now the whole card of a garden is [one link](https://html.spec.whatwg.org/multipage/text-level-semantics.html#the-a-element), and one swipe reads it. A plant card also has two buttons, which a link can't contain. So its texts are in a button of their own, which opens "Edit plant". A screen reader reads [a button](https://www.w3.org/TR/wai-aria-1.2/#button) in one go.
+- **The lists weren't announced.** Tailwind removes their bullets, and Safari then ignores them. [Tailwind advises](https://tailwindcss.com/docs/preflight#lists-are-unstyled) adding `role="list"`.
+- **Some texts were in several pieces.** React writes `Loading {name}…` as three texts, and VoiceOver can stop at each one. A template string writes only one.
+
+The link only contains `div` and `span` elements, because an iPhone [splits a link](https://bugs.webkit.org/show_bug.cgi?id=277378) that contains a heading or a paragraph. Apple fixed this in the code of WebKit in December 2026, but no version of Safari has the fix yet.
+
+The date field of a plant was wrong too:
+
+- **It went out of its window.** On an iPhone, Safari [adds the padding](https://github.com/WebKit/WebKit/blob/safari-7626.1.17.18-branch/Source/WebCore/rendering/cocoa/RenderThemeCocoa.mm#L3195) to the width of a date field. [`appearance: none`](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/appearance) removes the style of the browser, and this rule with it.
+- **Nothing showed that it opens a calendar.** On an iPhone, an empty date is a blank field, without an icon. So the app adds one.
+
+These two fixes are only for iPhones and iPads. Elsewhere the field already works, and `appearance: none` would remove the arrow that older versions of Chrome draw on Android. CSS has no standard way to find an iPhone, so the rule looks for `-webkit-touch-callout`, which [only iPhones and iPads have](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/-webkit-touch-callout#browser_compatibility).
+
 **Options I rejected**
 
 - Only running axe. It didn't see that the focus was lost. The test with the keyboard did.
+- Keeping the link on the name, stretched over the card. A screen reader then says a [shorter link](https://inclusive-components.design/cards/), which is better for a card with a lot of text. A garden only has a few short texts.
+- Moving "Edit" and "Delete" out of the plant card. One swipe would read it all, but everyone would need one more step to delete a plant.
 - Writing the title in a `useEffect`. Next.js sometimes writes its own title after it.
 
 **Downsides I accept**
 
-- [Automatic tests don't find every problem](https://playwright.dev/docs/accessibility-testing), so I also have to try each new screen by hand.
+- [Automatic tests don't find every problem](https://playwright.dev/docs/accessibility-testing), and the CI has no iPhone. So I also have to try each new screen by hand.
+- A plant takes three swipes with VoiceOver: its texts, "Edit", then "Delete". The first two open the same window.
 - axe doesn't check the contrast of the borders. The lowest is about 4.4, and WCAG asks for 3. To check it, paste `#79716b` and `#f5f5f4` in the [WebAIM contrast checker](https://webaim.org/resources/contrastchecker/).
 - The CI only uses Chromium, the base of Chrome and Edge. The same tests pass in Firefox. To run them, add `{ name: "firefox", use: devices["Desktop Firefox"] }` to the projects of `playwright.config.ts`, then run `npx playwright install firefox` and `npm run test:e2e`.
 
@@ -398,7 +421,7 @@ A green header, white cards, and the humidity in blue. I compared three styles b
 
 - The target humidity is what people come to read in the garden, so it is the first thing they see.
 - Each colour has one meaning: green for the garden and the main action, blue for water, red for a mistake. A word always says the same thing, because some people can't tell red from green.
-- It is fast: there is no image and no font to download.
+- It is fast: there is no font to download, and only one small image, the calendar icon on iPhones.
 
 **A list on a phone, a table on a computer**
 

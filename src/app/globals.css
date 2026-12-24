@@ -9,4 +9,11 @@
   header :focus-visible {
     outline-color: white;
   }
+
+  @supports (-webkit-touch-callout: none) {
+    input[type="date"] {
+      appearance: none;
+      background: url("./calendar.svg") no-repeat right 0.75rem center;
+    }
+  }
 }

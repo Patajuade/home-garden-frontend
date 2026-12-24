@@ -8,7 +8,10 @@ export function GardenList({ gardens }: { gardens: Garden[] }) {
         <p className="rounded-2xl bg-white p-4">No gardens yet.</p>
       )}
       {gardens.length !== 0 && (
-        <ul className="grid auto-rows-fr gap-3 md:grid-cols-2 lg:grid-cols-3">
+        <ul
+          role="list"
+          className="grid auto-rows-fr gap-3 md:grid-cols-2 lg:grid-cols-3"
+        >
           {gardens.map((garden) => (
             <GardenCard key={garden.gardenId} garden={garden} />
           ))}

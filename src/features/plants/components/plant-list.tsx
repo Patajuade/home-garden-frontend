@@ -45,7 +45,10 @@ export function PlantList({ garden, plants, onDeleted }: PlantListProps) {
       )}
       {plants.length !== 0 && (
         <>
-          <ul className="grid auto-rows-fr gap-3 md:grid-cols-2 lg:hidden">
+          <ul
+            role="list"
+            className="grid auto-rows-fr gap-3 md:grid-cols-2 lg:hidden"
+          >
             {plants.map((plant) => (
               <PlantCard
                 key={plant.plantId}
