@@ -37,6 +37,7 @@ export function Dialog({
   const titleId = useId();
   const button = buttons[kind];
   const isBusy = mutation.isPending || mutation.isSuccess;
+  const closedBy = isBusy ? "none" : "closerequest";
 
   useLayoutEffect(() => {
     const element = dialog.current;
@@ -56,6 +57,7 @@ export function Dialog({
   return (
     <dialog
       ref={dialog}
+      closedby={closedBy}
       aria-labelledby={titleId}
       onClose={handleClose}
       className="m-auto w-full max-w-[min(32rem,calc(100%-2rem))] rounded-2xl p-4 wrap-anywhere backdrop:bg-black/50 sm:p-6"

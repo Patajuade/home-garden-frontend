@@ -268,6 +268,9 @@ test.describe("deleting a plant", () => {
     await button(page, "Delete Basil").click();
     await inDialog(page, "Delete").click();
     await expect(inDialog(page, "Cancel")).toBeDisabled();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await expect(dialog(page)).toBeVisible();
     letThrough();
 
     await expect(dialog(page)).toHaveCount(0);
