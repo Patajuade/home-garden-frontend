@@ -10,6 +10,7 @@
     outline-color: white;
   }
 
+  /* Only iPhones and iPads: their date field is too wide, and has no icon. */
   @supports (-webkit-touch-callout: none) {
     input[type="date"] {
       appearance: none;
