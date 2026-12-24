@@ -1,5 +1,6 @@
 import * as z from "zod";
 import { commonPasswords } from "@/features/auth/rules/common-passwords";
+import { typedText } from "@/lib/typed-values";
 
 const emailAddress = z.email("Enter an email address, like name@example.com");
 
@@ -26,8 +27,16 @@ const newPassword = z
     "This password is too easy to guess",
   );
 
+const optionalName = typedText(60).transform((text) => text || null);
+
 export const registerSchema = z
-  .object({ emailAddress, password: newPassword, confirmPassword: z.string() })
+  .object({
+    firstName: optionalName,
+    lastName: optionalName,
+    emailAddress,
+    password: newPassword,
+    confirmPassword: z.string(),
+  })
   .refine(
     ({ emailAddress, password }) =>
       password.toLowerCase() !== emailAddress.toLowerCase(),

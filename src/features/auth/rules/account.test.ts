@@ -1,10 +1,11 @@
 import { loginSchema, registerSchema } from "@/features/auth/rules/account";
 
 const emailAddress = "sam@example.com";
+const noNames = { firstName: "", lastName: "" };
 
 describe("creating an account", () => {
   const mistakes = (password: string, confirmPassword = password) => {
-    const values = { emailAddress, password, confirmPassword };
+    const values = { ...noNames, emailAddress, password, confirmPassword };
     const issues = registerSchema.safeParse(values).error?.issues ?? [];
     return issues.map(({ path, message }) => `${path}: ${message}`);
   };
@@ -44,6 +45,17 @@ describe("creating an account", () => {
     expect(mistakes("tomatoes like the sun", "tomatoes like the son")).toEqual([
       "confirmPassword: The two passwords are different",
     ]);
+  });
+});
+
+describe("the names", () => {
+  test("are optional", () => {
+    const password = "tomatoes like the sun";
+    const values = { emailAddress, password, confirmPassword: password };
+
+    expect(
+      registerSchema.parse({ ...values, firstName: " Sam ", lastName: " " }),
+    ).toMatchObject({ firstName: "Sam", lastName: null });
   });
 });
 

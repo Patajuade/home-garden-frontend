@@ -37,10 +37,10 @@ export function RegisterForm() {
 
   useLayoutEffect(() => () => reset(), [reset]);
 
-  async function onSubmit({ emailAddress, password }: RegisterValues) {
-    const account = { emailAddress, password };
+  async function onSubmit(values: RegisterValues) {
+    const { firstName, lastName, emailAddress, password } = values;
     try {
-      await createAccount(account);
+      await createAccount({ firstName, lastName, emailAddress, password });
     } catch (error) {
       if (error instanceof RequestError && error.status === 409) {
         setError("emailAddress", { type: "taken" }, { shouldFocus: true });
@@ -53,7 +53,7 @@ export function RegisterForm() {
     }
 
     try {
-      await logIn(account);
+      await logIn({ emailAddress, password });
       window.location.replace(paths.gardens);
     } catch {
       router.replace(paths.loginAfterRegister);
@@ -67,6 +67,18 @@ export function RegisterForm() {
       onSubmit={handleSubmit(onSubmit)}
       className="grid grid-cols-1 gap-4 rounded-2xl bg-white p-4 lg:p-6"
     >
+      <Field
+        label="First name (optional)"
+        autoComplete="given-name"
+        error={errors.firstName?.message}
+        {...register("firstName")}
+      />
+      <Field
+        label="Last name (optional)"
+        autoComplete="family-name"
+        error={errors.lastName?.message}
+        {...register("lastName")}
+      />
       <Field
         label="Email address"
         type="email"
