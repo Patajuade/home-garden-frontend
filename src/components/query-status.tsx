@@ -8,14 +8,16 @@ export function QueryStatus({ query, name }: QueryStatusProps) {
     <>
       <div role="status">
         {query.isPending && (
-          <p className="rounded-2xl bg-white p-4">Loading {name}…</p>
+          <p className="rounded-2xl bg-white p-4">{`Loading ${name}…`}</p>
         )}
-        {query.isSuccess && <p className="sr-only">Finished loading {name}.</p>}
+        {query.isSuccess && (
+          <p className="sr-only">{`Finished loading ${name}.`}</p>
+        )}
       </div>
       <div role="alert">
         {query.isLoadingError && (
           <div className="rounded-2xl bg-white p-4">
-            <p className="mb-3">We couldn&apos;t load {name}.</p>
+            <p className="mb-3">{`We couldn't load ${name}.`}</p>
             <Button
               type="button"
               kind="secondary"
