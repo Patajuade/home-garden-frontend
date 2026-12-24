@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { accountWithGarden, FAKE_API } from "./fake-api-client";
-import { openGarden } from "./helpers";
+import { button, openGarden } from "./helpers";
 
 test("every answer has the security headers", async ({ request }) => {
   for (const path of ["/login", "/api/gardens"]) {
@@ -24,6 +24,25 @@ test("a page can't call another site", async ({ page }) => {
   }, `${FAKE_API}/ready`);
 
   await expect(call).rejects.toThrow();
+});
+
+test("the app never does what the security policy blocks", async ({ page }) => {
+  const blocked: string[] = [];
+  await page.addInitScript(() => {
+    document.addEventListener("securitypolicyviolation", (event) => {
+      console.log("Blocked:", event.violatedDirective, event.blockedURI);
+    });
+  });
+  page.on("console", (message) => {
+    if (message.text().startsWith("Blocked:")) blocked.push(message.text());
+  });
+
+  await openGarden(page, await accountWithGarden("Balcony"));
+  await button(page, "Add a plant").click();
+  await button(page, "Save").click();
+  await expect(page.getByText("Enter a species")).toBeVisible();
+
+  expect(blocked).toEqual([]);
 });
 
 test("the page never receives the token", async ({ page }) => {
