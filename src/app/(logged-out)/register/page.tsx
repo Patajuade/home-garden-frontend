@@ -12,7 +12,7 @@ export default function RegisterPage() {
     <>
       <h1 className="mb-4 text-3xl font-semibold">Create an account</h1>
       <RegisterForm />
-      <p className="mt-4">Already have an account? {logInLink}</p>
+      <p className="mt-2">Already have an account? {logInLink}</p>
     </>
   );
 }

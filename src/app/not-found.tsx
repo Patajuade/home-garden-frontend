@@ -16,7 +16,7 @@ export default function NotFoundPage() {
         <h1 className="mb-4 text-3xl font-semibold">
           We can&apos;t find this page
         </h1>
-        <p className="mb-4">The address may be wrong.</p>
+        <p className="mb-2">The address may be wrong.</p>
         <TextLink href={paths.gardens}>Back to my gardens</TextLink>
       </main>
     </>

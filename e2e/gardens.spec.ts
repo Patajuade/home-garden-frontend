@@ -59,7 +59,7 @@ test.describe("the list of gardens", () => {
   test("shows at once when people come back", async ({ page }) => {
     await logIn(page, await accountWithGarden("Balcony"));
     await page.getByRole("link", { name: "Balcony" }).click();
-    await expect(page).toHaveTitle("Garden - Home Garden");
+    await expect(page).toHaveTitle("Balcony - Home Garden");
 
     await hold(page, "/api/gardens");
     const refresh = page.waitForRequest("/api/gardens");
@@ -93,7 +93,7 @@ test.describe("adding a garden", () => {
     await field(page, "Longitude").fill("-0.0015");
     await button(page, "Save").click();
 
-    await expect(page).toHaveTitle("Garden - Home Garden");
+    await expect(page).toHaveTitle("Grandma's plot - Home Garden");
     await expect(title(page)).toHaveText("Grandma's plot");
     await page.getByRole("link", { name: "Back to my gardens" }).click();
     await expect(page.getByRole("listitem")).toHaveCount(2);
@@ -169,7 +169,7 @@ test.describe("adding a garden", () => {
     await fillIn(page, "Balcony");
     await button(page, "Save").click({ clickCount: 3 });
 
-    await expect(page).toHaveTitle("Garden - Home Garden");
+    await expect(page).toHaveTitle("Balcony - Home Garden");
     await page.goto("/");
     await expect(garden(page, "Balcony")).toHaveCount(1);
   });
@@ -186,23 +186,6 @@ test.describe("adding a garden", () => {
     await expect(field(page, "Name")).toHaveValue("");
     await expect(field(page, "Total area (m²)")).toHaveValue("");
     await expect(field(page, "Name")).toHaveAccessibleDescription("");
-  });
-
-  test("works with the keyboard only", async ({ page }) => {
-    await logIn(page, await existingAccount());
-    await expect(page.getByText("No gardens yet.")).toBeVisible();
-    await button(page, "Add a garden").press("Enter");
-    await expect(field(page, "Name")).toBeFocused();
-    await page.keyboard.press("Escape");
-    await expect(dialog(page)).toHaveCount(0);
-    await expect(button(page, "Add a garden")).toBeFocused();
-
-    await page.keyboard.press("Enter");
-    await page.keyboard.type("Balcony");
-    await page.keyboard.press("Tab");
-    await page.keyboard.type("4");
-    await page.keyboard.press("Enter");
-    await expect(title(page)).toHaveText("Balcony");
   });
 });
 
@@ -262,6 +245,7 @@ test.describe("a problem in the app", () => {
     });
     await logIn(page, await accountWithGarden("Balcony"));
 
+    await expect(page).toHaveTitle("Something went wrong - Home Garden");
     await expect(title(page)).toHaveText("Something went wrong");
     await button(page, "Try again").click();
     await expect(garden(page, "Balcony")).toBeVisible();

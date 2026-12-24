@@ -14,8 +14,12 @@ export function Message({ kind, children }: MessageProps) {
   const role = kind === "failure" ? "alert" : "status";
 
   return (
-    <p role={role} className={`rounded-xl border px-3 py-2 ${styles[kind]}`}>
-      {children}
-    </p>
+    <div role={role} className="empty:absolute">
+      {children && (
+        <p className={`rounded-xl border px-3 py-2 ${styles[kind]}`}>
+          {children}
+        </p>
+      )}
+    </div>
   );
 }

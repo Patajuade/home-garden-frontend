@@ -15,6 +15,8 @@ npm run dev
 
 Then open http://localhost:3001, and create an account.
 
+To try it on a phone, connect the phone to the same network. Then start the app with the address of your computer, for example `npm run dev -- --hostname 192.168.1.10`, and open http://192.168.1.10:3001 on the phone.
+
 `npm ci` prints long warnings about ESLint 10. [Next.js announces them](https://nextjs.org/docs/app/api-reference/config/eslint), and the app works all the same.
 
 | Command                         | What it does                                                 |
@@ -55,8 +57,6 @@ The [architecture decision](docs/decisions/0001-architecture.md) gives the detai
 
 ## Decisions
 
-Number 9 comes with a next pull request.
-
 ### 1. `main` is protected
 
 I work alone, so no teammate stops a mistake before it reaches `main`. A [GitHub rule](https://github.com/Patajuade/home-garden-frontend/rules) refuses direct pushes: every change goes through a pull request, and I can merge it only once the [CI](.github/workflows/ci.yml) is green.
@@ -84,7 +84,7 @@ I work alone, so no teammate stops a mistake before it reaches `main`. A [GitHub
 
 - The browser can't call the API directly, so a server has to stand between them. Next.js provides it in the same project as the React app. This is called a [backend for frontend](https://nextjs.org/docs/app/guides/backend-for-frontend).
 - This server keeps the token away from the JavaScript of the page.
-- Next.js [tells screen readers](https://nextjs.org/docs/architecture/accessibility) that the page has changed, without any code from me.
+- Next.js [tells screen readers](https://nextjs.org/docs/architecture/accessibility) that the page has changed. I only had to move the keyboard focus myself ([decision 9](#9-phones-and-accessibility)).
 - It prepares the structure of the pages in advance, so they show without waiting for the API ([decision 15](#15-cache-components)).
 - I know it well, so my time goes to the app itself.
 
@@ -233,12 +233,12 @@ Tailwind CSS gives the style. The rest is plain HTML, such as `<input>`, `<butto
 
 **Downsides I accept**
 
-- I have to check that my components are accessible.
+- I have to check that my components are accessible ([decision 9](#9-phones-and-accessibility)).
 - The classes of Tailwind CSS make the components longer to read.
 
 ### 8. Jest and Playwright
 
-Jest tests the business rules, which are plain functions. Playwright tests the screens: it opens the app in a real browser, and clicks like a person.
+Jest tests the business rules, which are plain functions. Playwright tests the screens: it opens the app in a real browser, and clicks like a person. It also checks that everyone can use them ([decision 9](#9-phones-and-accessibility)).
 
 **Why**
 
@@ -255,6 +255,43 @@ Jest tests the business rules, which are plain functions. Playwright tests the s
 - Playwright is slower. The CI has to build the app and download a browser first.
 - When a Playwright test fails, it doesn't say which component is wrong.
 - Jest uses two packages with known vulnerabilities, `glob` and `minimatch`. They only run during the tests, never in the app. The [`overrides`](https://docs.npmjs.com/cli/v11/configuring-npm/package-json#overrides) in `package.json` install the fixed versions, until Jest does it itself.
+
+### 9. Phones and accessibility
+
+The app has to work on a small phone, with the keyboard only, and with a screen reader. The target is level AA of [WCAG 2.2](https://www.w3.org/TR/WCAG22/), the accessibility rules of the W3C.
+
+**Why**
+
+- I assumed people will use the app in their garden, so on a phone.
+- It is for the whole family, whatever their age or their eyesight.
+- Level A sets no minimum contrast for the text. The W3C [advises against](https://www.w3.org/TR/WCAG22/#cc1) asking for level AAA on a whole site, because some content can't meet it.
+
+**What the CI checks**
+
+[`e2e/accessibility.spec.ts`](e2e/accessibility.spec.ts) opens 13 screens: the pages, the windows, and what they show while loading or after a mistake. It checks each one at three widths: 320 px for a small phone, 200 px for a phone of 400 px with the text at 200%, and 1280 px for a computer.
+
+- [axe](https://playwright.dev/docs/accessibility-testing) finds no error, such as a field without a label or a text that is too pale.
+- Nothing is wider than the screen.
+- Every button, field and link is at least 44 px high, which is easy to press. [Level AA](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) only asks for 24 px.
+
+Two more tests add a garden and a plant: one with the keyboard only, one with a finger on a small phone.
+
+**What I had to add**
+
+- **The focus on the new page.** Next.js changes the page without loading it again, and [leaves the focus](https://nextjs.org/docs/app/guides/upgrading/version-16#other-experimental-flags-removed-in-nextjs-16) where it was. The button that had it is gone, so the Tab key left the page. [`FocusNewPage`](src/components/focus-new-page.tsx) moves the focus to the new page, [as Angular advises too](https://angular.dev/best-practices/a11y#focus-management-after-navigation).
+- **Messages that are read aloud.** Most screen readers only read a new message if its place [is already in the page](https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA19). So `QueryStatus`, `Message` and `Button` keep an empty place ready. People hear "Loading the plants…", then "Finished loading the plants.", and "Saving…", then why it failed.
+- **A title for each garden**, such as "Balcony - Home Garden". It is what a screen reader says when the page opens. The name comes from the API after the page, so the [`<title>`](https://react.dev/reference/react-dom/components/title) of React writes it.
+
+**Options I rejected**
+
+- Only running axe. It didn't see that the focus was lost. The test with the keyboard did.
+- Writing the title in a `useEffect`. Next.js sometimes writes its own title after it.
+
+**Downsides I accept**
+
+- [Automatic tests don't find every problem](https://playwright.dev/docs/accessibility-testing), so I also have to try each new screen by hand.
+- axe doesn't check the contrast of the borders. The lowest is about 4.4, and WCAG asks for 3. To check it, paste `#79716b` and `#f5f5f4` in the [WebAIM contrast checker](https://webaim.org/resources/contrastchecker/).
+- The CI only uses Chromium, the base of Chrome and Edge. The same tests pass in Firefox. To run them, add `{ name: "firefox", use: devices["Desktop Firefox"] }` to the projects of `playwright.config.ts`, then run `npx playwright install firefox` and `npm run test:e2e`.
 
 ### 10. No tool for the state of the app
 

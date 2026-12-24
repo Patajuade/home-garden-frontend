@@ -24,11 +24,13 @@ export function RegisterForm() {
   });
   const { errors, isSubmitting, isSubmitSuccessful } = formState;
   const isBusy = isSubmitting || isSubmitSuccessful;
-  const buttonLabel = isBusy ? "Creating your account…" : "Create account";
 
-  const logInLink = <TextLink href={paths.login}>Log in</TextLink>;
   const takenMessage = (
-    <>This email address already has an account. {logInLink}</>
+    <>
+      This email address already has an account.
+      <br />
+      <TextLink href={paths.login}>Log in</TextLink>
+    </>
   );
   const isTaken = errors.emailAddress?.type === "taken";
   const emailError = isTaken ? takenMessage : errors.emailAddress?.message;
@@ -63,7 +65,7 @@ export function RegisterForm() {
       method="post"
       noValidate
       onSubmit={handleSubmit(onSubmit)}
-      className="grid gap-4 rounded-2xl bg-white p-4 lg:p-6"
+      className="grid grid-cols-1 gap-4 rounded-2xl bg-white p-4 lg:p-6"
     >
       <Field
         label="Email address"
@@ -87,9 +89,9 @@ export function RegisterForm() {
         error={errors.confirmPassword?.message}
         {...register("confirmPassword")}
       />
-      {errors.root && <Message kind="failure">{errors.root.message}</Message>}
-      <Button type="submit" busy={isBusy}>
-        {buttonLabel}
+      <Message kind="failure">{errors.root?.message}</Message>
+      <Button type="submit" busy={isBusy} busyLabel="Creating your account…">
+        Create account
       </Button>
     </form>
   );

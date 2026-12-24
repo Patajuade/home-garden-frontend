@@ -61,27 +61,12 @@ test.describe("the plants of a garden", () => {
     await expect(page.getByText("No plants yet.")).toBeVisible();
   });
 
-  test("shows them in a list on a phone", async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 640 });
-    await openGarden(page, await accountWithGarden("Balcony"));
-    await openForm(page);
-    await fillIn(page, "Pumpkin", "2");
-    await button(page, "Save").click();
-
-    const card = page.getByRole("listitem").filter({ hasText: "Pumpkin" });
-    await expect(card).toContainText("Cucurbita maxima");
-    await expect(card).toContainText("Vegetable · 2 m²");
-    await expect(card).toContainText("Planted 20 May 2026");
-    await expect(card).toContainText("70%");
-    await expect(page.getByRole("table")).toBeHidden();
-  });
-
   test("can be loaded again after several failures", async ({ page }) => {
     const account = await accountWithGarden("Balcony");
     for (let i = 0; i < 4; i++) await failNext("GET /plants", account);
     await openGarden(page, account);
 
-    await expect(page.getByRole("status")).toHaveText("Loading the plants…");
+    await expect(page.getByText("Loading the plants…")).toBeVisible();
     await expect(message(page, "We couldn't load the plants.")).toBeVisible({
       timeout: 15_000,
     });
@@ -228,7 +213,7 @@ test.describe("adding a plant", () => {
     await expect(page).toHaveTitle("My gardens - Home Garden");
     await expect(dialog(page)).toHaveCount(0);
     await page.goForward();
-    await expect(page).toHaveTitle("Garden - Home Garden");
+    await expect(page).toHaveTitle("Balcony - Home Garden");
     await expect(button(page, "Add a plant")).toBeVisible();
     await expect(dialog(page)).toHaveCount(0);
 

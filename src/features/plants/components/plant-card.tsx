@@ -13,8 +13,8 @@ type PlantCardProps = {
 export function PlantCard({ plant, onEdit, onDelete }: PlantCardProps) {
   return (
     <li className="flex flex-col rounded-2xl bg-white p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 wrap-anywhere">
+      <div className="flex flex-wrap items-start gap-3">
+        <div className="flex-1 basis-28 wrap-anywhere">
           <h3 className="text-lg font-semibold">{plant.plantName}</h3>
           <p className="text-stone-600">{plant.species}</p>
         </div>

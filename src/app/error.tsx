@@ -12,6 +12,7 @@ export default function ErrorPage({ retry }: { retry: () => void }) {
 
   return (
     <>
+      <title>Something went wrong - Home Garden</title>
       <Header />
       <main className="mx-auto max-w-5xl px-4 py-6 lg:py-10">
         <h1 className="mb-4 text-3xl font-semibold">Something went wrong</h1>

@@ -5,7 +5,10 @@ type TextLinkProps = { href: string; children: ReactNode };
 
 export function TextLink({ href, children }: TextLinkProps) {
   return (
-    <Link href={href} className="text-green-900 underline underline-offset-4">
+    <Link
+      href={href}
+      className="inline-flex min-h-11 items-center text-green-900 underline underline-offset-4"
+    >
       {children}
     </Link>
   );
