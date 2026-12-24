@@ -59,6 +59,13 @@ const screens: Record<string, (page: Page) => Promise<void>> = {
     await logIn(page, await existingAccount());
     await expect(message(page, "We couldn't load")).toBeVisible();
   },
+  "the gardens when they may be out of date": async (page) => {
+    await openGarden(page, await accountWithGarden("Balcony"));
+    await page.waitForLoadState("networkidle");
+    await page.route("/api/gardens", (route) => route.fulfill({ status: 400 }));
+    await page.getByRole("link", { name: "Back to my gardens" }).click();
+    await expect(message(page, "may be out of date")).toBeVisible();
+  },
   "the gardens": async (page) => {
     await logIn(page, await accountWithGarden(longName));
     await expect(page.getByRole("listitem")).toBeVisible();

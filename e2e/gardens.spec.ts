@@ -12,11 +12,17 @@ import {
   hold,
   logIn,
   message,
+  openGarden,
   title,
 } from "./helpers";
 
 const garden = (page: Page, name: string) =>
   page.getByRole("listitem").filter({ hasText: name });
+
+const timeOutOnce = (page: Page) =>
+  page.route("/api/gardens", (route) => route.fulfill({ status: 504 }), {
+    times: 1,
+  });
 
 async function openForm(page: Page) {
   const list = page.getByRole("listitem").first();
@@ -65,6 +71,15 @@ test.describe("the list of gardens", () => {
     await expect(garden(page, "Balcony")).toBeVisible();
   });
 
+  test("stops after one try when the API takes too long", async ({ page }) => {
+    await timeOutOnce(page);
+    await logIn(page, await accountWithGarden("Balcony"));
+
+    await expect(message(page, "We couldn't load your gardens.")).toBeVisible();
+    await button(page, "Try again").click();
+    await expect(garden(page, "Balcony")).toBeVisible();
+  });
+
   test("shows at once when people come back", async ({ page }) => {
     await logIn(page, await accountWithGarden("Balcony"));
     await page.getByRole("link", { name: "Balcony" }).click();
@@ -75,6 +90,20 @@ test.describe("the list of gardens", () => {
     await page.getByRole("link", { name: "Back to my gardens" }).click();
     await expect(garden(page, "Balcony")).toBeVisible();
     await refresh;
+  });
+
+  test("says when it may be out of date", async ({ page }) => {
+    await openGarden(page, await accountWithGarden("Balcony"));
+    await page.waitForLoadState("networkidle");
+    await timeOutOnce(page);
+    await page.getByRole("link", { name: "Back to my gardens" }).click();
+
+    const warning = message(page, "What you see may be out of date.");
+    await expect(warning).toBeVisible();
+    await expect(garden(page, "Balcony")).toBeVisible();
+    await button(page, "Try again").click();
+    await expect(warning).toBeHidden();
+    await expect(garden(page, "Balcony")).toBeVisible();
   });
 
   test("leads to the login page when the session ends", async ({
