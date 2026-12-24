@@ -28,7 +28,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
         )}
       </Suspense>
       <LoginForm />
-      <p className="mt-4">No account yet? {registerLink}</p>
+      <p className="mt-2">No account yet? {registerLink}</p>
     </>
   );
 }

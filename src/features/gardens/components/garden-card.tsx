@@ -9,8 +9,8 @@ export function GardenCard({ garden }: { garden: Garden }) {
   const coordinates = formatCoordinates(garden);
 
   return (
-    <li className="relative flex items-start justify-between gap-3 rounded-2xl bg-white p-4">
-      <div className="min-w-0 wrap-anywhere">
+    <li className="relative flex flex-wrap items-start gap-3 rounded-2xl bg-white p-4">
+      <div className="flex-1 basis-28 wrap-anywhere">
         <h2 className="text-lg font-semibold">
           <Link
             href={paths.garden(garden.gardenId)}

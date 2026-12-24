@@ -9,7 +9,7 @@ type PlantActionsProps = {
 
 export function PlantActions({ plant, onEdit, onDelete }: PlantActionsProps) {
   return (
-    <div className="flex gap-2">
+    <div className="flex flex-wrap gap-2 lg:flex-nowrap">
       <Button
         type="button"
         kind="secondary"
